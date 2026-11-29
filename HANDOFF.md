@@ -1,6 +1,6 @@
 # Loy Family Organizer: handoff
 
-Last updated: Sun Nov 29, 2026, 9:30 AM CT. Kept current as work lands, so a new chat can pick up from here.
+Last updated: Sun Nov 29, 2026, 5:25 PM CT. Kept current as work lands, so a new chat can pick up from here.
 
 ## What it is
 
@@ -38,7 +38,7 @@ A private phone app for Bryant, Bryson (14), Bennett (13), Brooks (7) and the bo
 | Training | A boy sees his own. Dad and Mom see all three | `007_training.sql` |
 | Points and rewards (shown as XP) | A boy sees his own. Dad and Mom see all three. Only Dad approves | `008_points.sql` (live Nov 28) |
 | New look (dark theme, bottom tabs, calendar) | Everyone | none (live Nov 28) |
-| Switch-day packing lists (test branch, not live) | A boy sees his own. Dad and Mom see all three and edit | `009_packing.sql` (run Nov 29) |
+| Switch-day packing lists (test branch, not live) | A boy sees his own. Dad and Mom see all three and edit | `009_packing.sql` (run Nov 29), `010_packing_lists_v2.sql` (not run yet) |
 
 - **Wording rule (Bryant, Nov 28):** the app never says "custody" on screen, since the boys see it. The boys see "Where we're staying"; Dad and Mom see "Where the boys are staying" (`stayLabel()` in `FamilyApp.jsx`), or "house". Code and database names (`custody_pattern`, `custody.mjs`) stay as they are. Pushed live Nov 28, 11:05 PM CT (commit 5b6fe5b) on his yes.
 - **Custody nights:** the Google Calendar series "Kids with Bryant" and "Kids with Jessalyn" alternate weekly, with handoff on Friday. Stored as one anchor date (`family.custody_pattern`: Fri Nov 13, 2026 = Dad) plus exceptions in `family.custody_overrides` (tap a night to change it). `family.house_on(date)` gives the same answer in SQL.
@@ -69,7 +69,11 @@ A private phone app for Bryant, Bryson (14), Bennett (13), Brooks (7) and the bo
   - `family.my_points()` gained a `packing` column (dropped and recreated in 009); `available` and `this_week` include it.
   - Brooks gets big emoji tiles; the older boys get a grouped checklist (School, Chargers and tech, Sports, Clothes, Other).
   - Parents see "N packed items to check" in Needs your attention. A boy's Handoff tile reads "Pack for Fri, Dec 4: 3 of 11".
-  - Starting lists are Claude's draft, seeded by 009 only for a boy with no items. Brooks has a one-off "Both Broncos jerseys" for Dec 4 (two games Sat Dec 5, light at 9 and dark at 10, from the calendar).
+  - 009 seeded Claude's first draft. Bryant revised all three lists Nov 29, and `010_packing_lists_v2.sql` turns the draft off and adds his lists (not run on live yet). His rules: clothes, shoes, chargers, water bottles and running gear are kept at both houses (half a mile apart), so they stay off the lists; optional and soccer-week items say so in their note rather than a new feature.
+    - Bryson: backpack, homework and folders, lunch box, school laptop (his work is on it, no calculator), phone, Shokz headphones, wallet, bike (only if he wants it).
+    - Bennett: the same eight with an e-bike instead of a bike, plus e-bike charger (goes with the e-bike), soccer backpack, cleats, clothes and shin guards (soccer weeks), soccer ball (optional; he has a second one).
+    - Brooks: backpack, take-home folder, lunch box, jacket, Bro Bro (his stuffed chicken from Hawaii, his favorite for now), football cleats, football base layers (if needed), Broncos jersey (one-off for Dec 4; it's one reversible jersey, games Sat Dec 5 at 9 and 10). Football gloves stay in Bryant's car since he coaches.
+    - Claude's reading to confirm: Bryson has the regular bike and Bennett the e-bike, and "that needs to go with him" meant the e-bike charger.
   - Decisions Claude made that Bryant may change: either parent verifies, only parents edit lists, 5 XP per item.
   - Not logged in `family.changes`, no alerts.
   - Checked on the live database after Bryant ran 009 (Nov 29): 11, 13 and 9 items for Bryson, Bennett and Brooks (Brooks's 9th is the Dec 4 one-off), new functions and `my_points` packing column present, RLS on both tables.
@@ -118,6 +122,6 @@ Bryant shared a planning doc from a ChatGPT session as "an outside set of eyes" 
 - `components/LoyDesign.jsx`, `app/loy-design.css`: the visual redesign (header, bottom tabs, calendar, custody header).
 - `components/Talk.jsx`, `Deliveries.jsx`, `Training.jsx`, `Points.jsx`, `Packing.jsx`: one file per feature.
 - `lib/*.mjs`: logic with tests (`custody`, `team`, `deliveries`, `training`, `points`, `packing`, `dates`, `alerts`).
-- `supabase/001...009_*.sql`: the database, in order. `supabase/functions/family-notify/`: phone alerts.
+- `supabase/001...010_*.sql`: the database, in order. `supabase/functions/family-notify/`: phone alerts.
 - `scripts/make-icon.py`: draws the home-screen icons (`public/icon-192.png`, `icon-512.png`, `apple-touch-icon.png`) from the approved mockup screenshot (not in the repo): the slanted LOY and runners from the header, over a sunset, pier and dune grass. Pushed live Nov 28, 10:25 PM CT (commit 05bd532) after Bryant said "Perfect". Phones keep old icons: remove and re-add the app to see it.
 - `README.md`: the setup steps.
