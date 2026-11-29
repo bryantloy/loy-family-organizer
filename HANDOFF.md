@@ -8,7 +8,7 @@ A private phone app for Bryant, Bryson (14), Bennett (13), Brooks (7) and the bo
 
 - **Live:** https://loy-family-organizer-loti.vercel.app
 - **Code:** GitHub `bryantloy/loy-family-organizer`
-- **Hosting:** Vercel, Bryant's personal team ("Bryant's personal stuff"), project `loti`. The Vercel connector can't see this team. An empty duplicate project in the work Vercel team still needs deleting by hand.
+- **Hosting:** Vercel, Bryant's personal team ("Bryant's personal stuff"), project `loti`. Since Nov 29 its deploy links on GitHub say `loy-family-home-app` instead of `loy-family-organizer-loti`, with one Vercel check per commit, so it looks like the same project renamed (not confirmed). The Vercel connector can't see this team. An empty duplicate project in the work Vercel team still needs deleting by hand.
 - **Database:** Supabase project `bryants-fun-projects` (id `akekyogbydbxbjaiqjws`), schema `family`. This project is shared with the Loy Travel app (`public` schema) and the Broncos app (`football` schema). The organizer never changes those.
 - **Stack:** Next.js 15 app (one client page), supabase-js, Supabase row-level security for all privacy, one Supabase Edge Function (`family-notify`) for phone alerts.
 
