@@ -22,7 +22,7 @@ const paths = {
   arrow: <path d="m9 5 7 7-7 7"/>,
 };
 export function LoyIcon({name,size=22}) { return <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{paths[name] || paths.calendar}</svg>; }
-export function LoyBrand() { return <div className="loy-brand"><img src="/loy-coastal.png" alt="Loy Family Organizer" width="390" height="80"/></div>; }
+export function LoyBrand() { return <div className="loy-brand"><img src="/loy-coastal.png" alt="Loy Family Organizer" width="897" height="114"/></div>; }
 export function BottomNav({screen,onNavigate}) {return <nav className="loy-bottom" aria-label="Main navigation">{[['today','Today'],['calendar','Calendar'],['handoff','Handoff'],['rewards','Rewards'],['more','More']].map(([key,label])=><button key={key} type="button" className={screen===key?'selected':''} aria-current={screen===key?'page':undefined} onClick={()=>onNavigate(key)}><LoyIcon name={key}/><span>{label}</span></button>)}</nav>;}
 export function SectionTitle({icon,title,children}) {return <div className="loy-section-heading"><span className="loy-section-icon"><LoyIcon name={icon}/></span><h2>{title}</h2>{children}</div>;}
 export function CustodyHero({data,today,name,person=false}) {

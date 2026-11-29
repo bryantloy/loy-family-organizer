@@ -5,3 +5,6 @@ html,body{background:#07111f;color:var(--text)}body{font-family:system-ui,-apple
 @media(min-width:680px){.content{padding-inline:22px}.loy-overview-grid{grid-template-columns:1fr 1fr;align-items:start}.loy-tile-grid{gap:12px}.loy-day{min-height:72px}.loy-brand img{max-height:74px}.loy-profile{gap:16px}.loy-avatar{width:65px;height:65px}}
 @media(max-width:390px){.loy-custody{padding:9px;gap:6px}.loy-custody svg{width:20px}.loy-custody strong{font-size:.92rem}.loy-tile{padding:10px;gap:7px}.loy-tile>svg:first-child{width:21px}.loy-tile>svg:last-child{display:none}.loy-bottom button span{font-size:.67rem}.loy-day{min-height:55px}.loy-section-heading h2{font-size:1rem}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+
+/* Logo cut from the approved mockup header: a wide scenic banner. */
+.loy-brand img{width:100%;max-width:560px;max-height:none;height:auto;border-radius:10px}
