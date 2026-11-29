@@ -1,6 +1,6 @@
 # Loy Family Organizer: handoff
 
-Last updated: Sun Nov 29, 2026, 5:25 PM CT. Kept current as work lands, so a new chat can pick up from here.
+Last updated: Sun Nov 29, 2026, 5:30 PM CT. Kept current as work lands, so a new chat can pick up from here.
 
 ## What it is
 
@@ -38,7 +38,7 @@ A private phone app for Bryant, Bryson (14), Bennett (13), Brooks (7) and the bo
 | Training | A boy sees his own. Dad and Mom see all three | `007_training.sql` |
 | Points and rewards (shown as XP) | A boy sees his own. Dad and Mom see all three. Only Dad approves | `008_points.sql` (live Nov 28) |
 | New look (dark theme, bottom tabs, calendar) | Everyone | none (live Nov 28) |
-| Switch-day packing lists (test branch, not live) | A boy sees his own. Dad and Mom see all three and edit | `009_packing.sql` (run Nov 29), `010_packing_lists_v2.sql` (not run yet) |
+| Switch-day packing lists (live Nov 29) | A boy sees his own. Dad and Mom see all three and edit | `009_packing.sql` (run Nov 29), `010_packing_lists_v2.sql` (run Nov 29) |
 
 - **Wording rule (Bryant, Nov 28):** the app never says "custody" on screen, since the boys see it. The boys see "Where we're staying"; Dad and Mom see "Where the boys are staying" (`stayLabel()` in `FamilyApp.jsx`), or "house". Code and database names (`custody_pattern`, `custody.mjs`) stay as they are. Pushed live Nov 28, 11:05 PM CT (commit 5b6fe5b) on his yes.
 - **Custody nights:** the Google Calendar series "Kids with Bryant" and "Kids with Jessalyn" alternate weekly, with handoff on Friday. Stored as one anchor date (`family.custody_pattern`: Fri Nov 13, 2026 = Dad) plus exceptions in `family.custody_overrides` (tap a night to change it). `family.house_on(date)` gives the same answer in SQL.
@@ -61,7 +61,7 @@ A private phone app for Bryant, Bryson (14), Bennett (13), Brooks (7) and the bo
   - A boy asks for a reward on one of Dad's nights in the next 5 weeks (a Saturday for the Saturday activity). The points are held while it waits. Dad says Yes or No on the Family tab. Yes puts it on the boy's list for that day.
   - Reward items don't alert Mom, since they're on Dad's nights. There's no phone alert to Dad for a new ask yet: he sees it on the Family tab.
 
-- **Switch-day packing lists (built Nov 29 on `claude/packing-list`, not live; Bryant ran the SQL Nov 29, 9:07 AM CT):**
+- **Switch-day packing lists (built Nov 29 on `claude/packing-list`; pushed live Nov 29, 5:30 PM CT, after Bryant said "let's call it good"; he ran 009 at 9:07 AM and 010 at 5:24 PM CT):**
   - Replaces the "Shared packing lists: not enabled yet" card on the Handoff screen. One card per boy (a boy sees only his own).
   - The list is for the next switch between houses: the switch day itself, the day after (so a parent can still check the bag), or else the next night the house changes within 14 days (`lib/packing.mjs` `packingSwitch`, same window as `family.packing_switch_ok`). First one is Fri Dec 4 (to Mom's).
   - Items are "every switch" or one-off for one switch (`family.packing_items.switch_on`). Dad and Mom add or remove items with Edit list; removing turns it off (`active = false`) so earned XP stays.
@@ -69,7 +69,7 @@ A private phone app for Bryant, Bryson (14), Bennett (13), Brooks (7) and the bo
   - `family.my_points()` gained a `packing` column (dropped and recreated in 009); `available` and `this_week` include it.
   - Brooks gets big emoji tiles; the older boys get a grouped checklist (School, Chargers and tech, Sports, Clothes, Other).
   - Parents see "N packed items to check" in Needs your attention. A boy's Handoff tile reads "Pack for Fri, Dec 4: 3 of 11".
-  - 009 seeded Claude's first draft. Bryant revised all three lists Nov 29, and `010_packing_lists_v2.sql` turns the draft off and adds his lists (not run on live yet). His rules: clothes, shoes, chargers, water bottles and running gear are kept at both houses (half a mile apart), so they stay off the lists; optional and soccer-week items say so in their note rather than a new feature.
+  - 009 seeded Claude's first draft. Bryant revised all three lists Nov 29, and `010_packing_lists_v2.sql` turns the draft off and adds his lists (run on live Nov 29; checked: 8, 14 and 8 active items for Bryson, Bennett and Brooks). His rules: clothes, shoes, chargers, water bottles and running gear are kept at both houses (half a mile apart), so they stay off the lists; optional and soccer-week items say so in their note rather than a new feature.
     - Bryson: backpack, homework and folders, lunch box, school laptop (his work is on it, no calculator), phone, Shokz headphones, wallet, bike (only if he wants it).
     - Bennett: the same eight with an e-bike instead of a bike, plus e-bike charger (goes with the e-bike), soccer backpack, cleats, clothes and shin guards (soccer weeks), soccer ball (optional; he has a second one).
     - Brooks: backpack, take-home folder, lunch box, jacket, Bro Bro (his stuffed chicken from Hawaii, his favorite for now), football cleats, football base layers (if needed), Broncos jersey (one-off for Dec 4; it's one reversible jersey, games Sat Dec 5 at 9 and 10). Football gloves stay in Bryant's car since he coaches.
