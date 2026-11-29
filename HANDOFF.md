@@ -1,6 +1,6 @@
 # Loy Family Organizer: handoff
 
-Last updated: Sat Nov 28, 2026, 9:35 PM CT. Kept current as work lands, so a new chat can pick up from here.
+Last updated: Sat Nov 28, 2026, 9:47 PM CT. Kept current as work lands, so a new chat can pick up from here.
 
 ## What it is
 
@@ -36,7 +36,7 @@ A private phone app for Bryant, Bryson (14), Bennett (13), Brooks (7) and the bo
 | "Want to talk?" button | Each boy, and the parent(s) he picks | `004_talk_requests.sql` |
 | Deliveries | Dad only | `005_deliveries.sql`, `006_delivery_edits.sql` |
 | Training | A boy sees his own. Dad and Mom see all three | `007_training.sql` |
-| Points and rewards | A boy sees his own. Dad and Mom see all three. Only Dad approves | `008_points.sql` (run Nov 28; app pushed live Nov 28) |
+| Points and rewards | A boy sees his own. Dad and Mom see all three. Only Dad approves | `008_points.sql` (live Nov 28) |
 
 - **Custody nights:** the Google Calendar series "Kids with Bryant" and "Kids with Jessalyn" alternate weekly, with handoff on Friday. Stored as one anchor date (`family.custody_pattern`: Fri Nov 13, 2026 = Dad) plus exceptions in `family.custody_overrides` (tap a night to change it). `family.house_on(date)` gives the same answer in SQL.
 - **Lists:** `family.items` holds tests, quizzes, projects, homework, meets, games, practices, events, appointments and to-dos per person. Quick add is the + button.
@@ -52,7 +52,7 @@ A private phone app for Bryant, Bryson (14), Bennett (13), Brooks (7) and the bo
   - The drill and practice text is in `lib/training-data.mjs`, copied word for word from the old app. Rows are saved in `family.training_log`.
   - Training isn't logged in `family.changes` and sends no alerts.
   - The old app's own logs were not imported. Bryant can send its Export JSON backup if he wants them.
-- **Points and rewards (pushed live Nov 28, 9:30 PM CT, commit 95385a9; waiting on Bryant to confirm the app shows it):**
+- **Points and rewards (pushed live Nov 28, 9:30 PM CT, commit 95385a9; Bryant confirmed it shows):**
   - Points are worked out by the database (`family.my_points()`), never typed in: up to 2 drills a day x 20, 1 run a day x 30, plus Dad's bonuses (`family.point_bonuses`, and a minus number takes points back).
   - Rewards (`family.rewards`) and their starting prices: pick dinner 80, pick movie night 120, pick the Saturday activity 200. Dad can change prices in the app.
   - A boy asks for a reward on one of Dad's nights in the next 5 weeks (a Saturday for the Saturday activity). The points are held while it waits. Dad says Yes or No on the Family tab. Yes puts it on the boy's list for that day.
@@ -63,7 +63,7 @@ A private phone app for Bryant, Bryson (14), Bennett (13), Brooks (7) and the bo
 Agreed with Bryant on Nov 28:
 
 1. ~~Training moves in~~ (done, live).
-2. **Points and rewards:** built and tested. Bryant ran `008_points.sql` Nov 28 and it checked out on the live database (rewards, privacy rules, custody overrides, each person's view). On his yes it was pushed to the live branch (commit 95385a9). The live site can't be loaded from the cloud session, so Bryant confirms it on his phone.
+2. **Points and rewards:** built and tested. Bryant ran `008_points.sql` Nov 28 and it checked out on the live database (rewards, privacy rules, custody overrides, each person's view). On his yes it was pushed to the live branch (commit 95385a9). Bryant confirmed on his phone that it shows (9:46 PM). The live site can't be loaded from the cloud session, so going-live checks are his.
 3. **Chores, on Dad's weeks only:** Dad sets each boy's chores and what they're worth. They show only on nights at Dad's. The boy taps Done, Dad taps OK, and the points go in.
 4. **1:1 days:** a boy asks for a day with Dad (400 points). On Dad's week, Dad's OK is enough. On Mom's week, Mom gets an alert and must OK it too. The day shows on the custody calendar for that boy only. `custody_overrides` is for the whole family, so this needs its own per-boy mark. Points come off once both have said yes.
 5. **Retire the old Loy Training Club app** once Bryant has checked the new one.
