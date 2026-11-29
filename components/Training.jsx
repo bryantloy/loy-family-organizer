@@ -4,6 +4,8 @@ import { supabase } from '@/lib/supabase.mjs';
 import { addDays, fmt } from '@/lib/dates.mjs';
 import { EFFORTS, SPORT_EMOJI, drillsFor, isRunner, thisWeek, badges, entryText, byNewest } from '@/lib/training.mjs';
 import { PRACTICE_FUNDAMENTALS, PRACTICE_AGILITY, COACH_DRILLS } from '@/lib/training-data.mjs';
+import { DRILL_HELP, RUN_HELP } from '@/lib/drill-help.mjs';
+import { HALF_PLAN, hasPlan, weekIndex, daysToRace, weekMiles, dayName, matchRuns, runLabel, runDate } from '@/lib/half-plan.mjs';
 
 // Training, replacing the old Loy Training Club app. Rows live online in
 // family.training_log: a boy sees and logs his own; Dad and Mom see and log
@@ -52,7 +54,7 @@ export function TrainingCard({ person, rows, ready, today, isMe, reload }) {
       </div>
       <div className="train-actions">
         {runner && <button className="primary" onClick={() => setSheet('run')}>🏃 Log a run</button>}
-        <button className={runner ? '' : 'primary'} onClick={() => setSheet('drills')}>🎯 {runner ? 'Drills' : 'Pick a drill'}</button>
+        <button className={runner ? '' : 'primary'} onClick={() => setSheet('drills')}>🎯 Training</button>
         <button onClick={() => setSheet('checkin')}>💬 How I feel</button>
       </div>
       {mine.length === 0 ? (
@@ -88,8 +90,8 @@ async function insert(row) {
   return res.error ? res.error.message : '';
 }
 
-function RunSheet({ person, today, onClose, onSaved }) {
-  const [f, setF] = useState({ on_date: today, miles: '', minutes: '', effort: 'easy', notes: '' });
+export function RunSheet({ person, today, onClose, onSaved, preset }) {
+  const [f, setF] = useState({ on_date: today, miles: '', minutes: '', effort: 'easy', notes: '', ...preset });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const set = (k) => (e) => setF((x) => ({ ...x, [k]: e.target.value }));
@@ -102,7 +104,7 @@ function RunSheet({ person, today, onClose, onSaved }) {
     onSaved();
   }
   return (
-    <Sheet title="Log a run" onClose={onClose}>
+    <Sheet title={preset && preset.title ? preset.title : 'Log a run'} onClose={onClose}>
       <form className="form" onSubmit={save}>
         <div className="two">
           <label>Miles<input type="number" inputMode="decimal" min="0.1" max="30" step="0.01" value={f.miles} onChange={set('miles')} placeholder="2.5" required autoFocus /></label>
@@ -140,9 +142,12 @@ function DrillSheet({ person, today, onClose, onSaved }) {
   }
 
   if (open) {
+    const help = DRILL_HELP[open.id];
     return (
       <Sheet title={`${open.emoji} ${open.name}`} onClose={onClose}>
         <p className="muted small">{open.sport} · {open.mins} min · {open.desc}</p>
+        {help && <Explain help={help} />}
+        <p className="eyebrow small">How to do it</p>
         <ol className="steps">{open.steps.map((s, i) => <li key={i}>{s}</li>)}</ol>
         {error && <p className="error">{error}</p>}
         <div className="row-between">
@@ -154,7 +159,8 @@ function DrillSheet({ person, today, onClose, onSaved }) {
   }
 
   return (
-    <Sheet title={`${person.name}'s drills`} onClose={onClose}>
+    <Sheet title={`${person.name}'s training`} onClose={onClose}>
+      <p className="muted small">Tap one to see what it is and how to do it.</p>
       {sports.length > 1 && (
         <div className="chips">
           {['All', ...sports].map((s) => <button key={s} className={sport === s ? 'chip on' : 'chip'} onClick={() => setSport(s)}>{s === 'All' ? 'All' : `${SPORT_EMOJI[s] || ''} ${s}`}</button>)}
@@ -169,6 +175,7 @@ function DrillSheet({ person, today, onClose, onSaved }) {
                 <span className="title">{d.name}</span>
                 <span className="meta">{d.mins} min · {d.desc}</span>
               </span>
+              <span className="drill-more" aria-hidden="true">›</span>
             </button>
           </li>
         ))}
@@ -217,6 +224,93 @@ function CheckinSheet({ person, today, onClose, onSaved }) {
   );
 }
 
+// "What is it?" box for a drill or a planned run.
+function Explain({ help }) {
+  return (
+    <div className="explain">
+      <p className="eyebrow small">What is it?</p>
+      <p className="small">{help.what}</p>
+      {help.why && <><p className="eyebrow small">Why it helps</p><p className="small">{help.why}</p></>}
+      {help.tip && <p className="small explain-tip">💡 {help.tip}</p>}
+    </div>
+  );
+}
+
+// Dad's summary: "half plan 2 of 4 runs" for a boy with a race plan.
+function planLine(kid, rows, today) {
+  if (!hasPlan(kid.slug) || daysToRace(today) < 0) return '';
+  const week = HALF_PLAN.weeks[weekIndex(today)];
+  if (today < HALF_PLAN.weeks[0].start) return ' · half plan starts Mon';
+  return ` · half plan ${matchRuns(week, rows, kid.id).size} of ${week.runs.length} runs`;
+}
+
+// Bennett's half marathon plan, on his tab (he, Dad and Mom see it).
+export function HalfPlanCard({ person, rows, ready, today, reload }) {
+  const [i, setI] = useState(() => weekIndex(today));
+  const [open, setOpen] = useState(null); // planned run tapped
+  const [logging, setLogging] = useState(null);
+  const [rules, setRules] = useState(false);
+  if (!ready || !hasPlan(person.slug)) return null;
+  const left = daysToRace(today);
+  if (left < -7) return null;
+  const { race, weeks } = HALF_PLAN;
+  const week = weeks[i];
+  const done = matchRuns(week, rows, person.id);
+  const end = addDays(week.start, 6);
+  return (
+    <section className="card training half-plan" style={{ '--c': person.color }}>
+      <div className="row-between">
+        <h2>🏅 Half marathon plan</h2>
+        <span className="muted small">{left > 0 ? `${left} ${left === 1 ? 'day' : 'days'} to go` : left === 0 ? 'Race day!' : 'Done!'}</span>
+      </div>
+      <p className="muted small">{race.name} · {fmt(race.date)} · {race.start}</p>
+      <div className="week-nav">
+        <button className="link" disabled={i === 0} onClick={() => setI(i - 1)} aria-label="Earlier week">‹</button>
+        <div className="week-nav-mid">
+          <span className="title">Week {i + 1} of {weeks.length}: {week.focus}</span>
+          <span className="meta">{fmt(week.start, { month: 'short', day: 'numeric' })} to {fmt(end, { month: 'short', day: 'numeric' })} · {done.size} of {week.runs.length} runs done · {weekMiles(week)} mi</span>
+        </div>
+        <button className="link" disabled={i === weeks.length - 1} onClick={() => setI(i + 1)} aria-label="Later week">›</button>
+      </div>
+      <ul className="drill-list">
+        {week.runs.map((run, n) => {
+          const h = RUN_HELP[run.type];
+          const d = runDate(week, run);
+          const isToday = today === d || (run.weekend && (today === d || today === addDays(d, 1)));
+          return (
+            <li key={n}>
+              <button className={`drill plan-run${done.has(n) ? ' done' : ''}${isToday ? ' today' : ''}`} onClick={() => setOpen(run)}>
+                <span className="plan-check" aria-label={done.has(n) ? 'Done' : 'Not done yet'}>{done.has(n) ? '✓' : h.emoji}</span>
+                <span className="drill-body">
+                  <span className="title">{dayName(week, run)} · {runLabel(run)}</span>
+                  <span className="meta">{run.note || h.name}</span>
+                </span>
+                <span className="drill-more" aria-hidden="true">›</span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+      <p className="muted small">Tuesdays and Thursdays are soccer, so no runs those days. A run you log counts toward this week's plan.</p>
+      <button className="link small" onClick={() => setRules((v) => !v)}>{rules ? 'Hide plan rules' : 'How this plan works'}</button>
+      {rules && <ul className="steps small">{HALF_PLAN.rules.map((r) => <li key={r}>{r}</li>)}</ul>}
+      {open && (
+        <Sheet title={`${RUN_HELP[open.type].emoji} ${runLabel(open)}`} onClose={() => setOpen(null)}>
+          <p className="muted small">{dayName(week, open)}, week of {fmt(week.start, { month: 'short', day: 'numeric' })}{open.note ? ` · ${open.note}` : ''}</p>
+          <Explain help={RUN_HELP[open.type]} />
+          {open.type !== 'race' && (
+            <button className="primary" onClick={() => { setLogging({ miles: String(open.miles), effort: open.type === 'steady' ? 'moderate' : 'easy', title: 'Log this run' }); setOpen(null); }}>🏃 Log this run</button>
+          )}
+          {open.type === 'race' && (
+            <button className="primary" onClick={() => { setLogging({ miles: '13.1', effort: 'hard', title: 'Log your race' }); setOpen(null); }}>🏅 Log your race</button>
+          )}
+        </Sheet>
+      )}
+      {logging && <RunSheet person={person} today={today} preset={logging} onClose={() => setLogging(null)} onSaved={() => { setLogging(null); reload(); }} />}
+    </section>
+  );
+}
+
 // Dad's tab: each boy's week at a glance.
 export function TrainingSummary({ kids, rows, ready, today }) {
   if (!ready || !kids.length) return null;
@@ -233,7 +327,8 @@ export function TrainingSummary({ kids, rows, ready, today }) {
               <div className="train-body">
                 <span className="title"><span className="who-chip" style={{ '--c': k.color }}>{k.name}</span></span>
                 <span className="meta">
-                  {wk.runs} {wk.runs === 1 ? 'run' : 'runs'}{wk.miles ? ` (${wk.miles} mi)` : ''} · {wk.drills} {wk.drills === 1 ? 'drill' : 'drills'}
+                  {wk.runs} {wk.runs === 1 ? 'run' : 'runs'}{wk.miles ? ` (${wk.miles} mi)` : ''} · {wk.drills} training {wk.drills === 1 ? 'session' : 'sessions'}
+                  {planLine(k, rows, today)}
                   {last ? ` · felt ${last.energy}/5 energy, ${last.soreness}/5 sore ${dayLabel(last.on_date, today).toLowerCase()}` : ''}
                 </span>
               </div>

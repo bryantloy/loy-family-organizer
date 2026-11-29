@@ -215,3 +215,20 @@ button.drill { width: 100%; display: flex; gap: 12px; align-items: center; text-
 .pack-done { font-weight: 800; color: #ffb74d; font-size: 1.1rem; }
 .packing.simple .pack-done { font-size: 1.6rem; text-align: center; }
 .pack-add { display: grid; grid-template-columns: 76px 1fr; gap: 10px; }
+
+/* Training: drill and run explanations, half marathon plan */
+.drill-more { margin-left: auto; color: var(--muted); font-size: 1.3rem; flex: 0 0 auto; }
+.explain { background: var(--bg); border-radius: 12px; padding: 10px 12px; margin: 8px 0; display: grid; gap: 4px; }
+.explain p { margin: 0; }
+.explain .eyebrow, .sheet .eyebrow { font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; font-size: 0.72rem; margin: 6px 0 0; }
+.explain-tip { margin-top: 6px !important; }
+.week-nav { display: flex; align-items: center; gap: 6px; margin: 8px 0; }
+.week-nav button.link { font-size: 1.5rem; padding: 4px 10px; }
+.week-nav button.link:disabled { opacity: 0.3; }
+.week-nav-mid { flex: 1; min-width: 0; display: grid; gap: 2px; text-align: center; }
+.week-nav-mid .title { font-weight: 700; }
+.week-nav-mid .meta { font-size: 0.8rem; color: var(--muted); }
+.plan-check { width: 2rem; height: 2rem; border-radius: 999px; display: grid; place-items: center; font-size: 1.1rem; flex: 0 0 auto; background: var(--bg); }
+.plan-run.done .plan-check { background: var(--c, var(--accent)); color: #fff; font-weight: 800; }
+.plan-run.done .title { color: var(--muted); }
+.plan-run.today { outline: 2px solid var(--c, var(--accent)); }

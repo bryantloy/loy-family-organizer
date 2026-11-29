@@ -7,9 +7,10 @@ import { toEntries, byWhen } from '@/lib/team.mjs';
 import { pushSupported, currentSubscription, turnOnAlerts, dropAlerts, pingOtherParent } from '@/lib/alerts.mjs';
 import { KidTalkCard, ParentTalkCards } from '@/components/Talk.jsx';
 import { DeliveriesCard } from '@/components/Deliveries.jsx';
-import { TrainingCard, TrainingSummary, PracticeCard } from '@/components/Training.jsx';
+import { TrainingCard, TrainingSummary, PracticeCard, HalfPlanCard } from '@/components/Training.jsx';
 import { PointsCard, RewardInbox, PointsAdmin } from '@/components/Points.jsx';
 import { PackingCard, packingWaiting, packingLine } from '@/components/Packing.jsx';
+import { hasPlan } from '@/lib/half-plan.mjs';
 import { LoyIcon, LoyBrand, BottomNav, SectionTitle, CustodyHero, PersonHeader, QuickTile, PointsOverview, Attention, CalendarView } from '@/components/LoyDesign.jsx';
 
 const KINDS = [
@@ -349,7 +350,7 @@ function PersonTab({person,me,isParent,data,today,onEdit,onNight,reload,reloadOn
     <div className="loy-tile-grid">
       <QuickTile icon="bag" title="Handoff" detail={(!isDad&&packingLine(person,data,today))||`${stayLabel(me)} and upcoming activities`} onClick={()=>navigate('handoff',person.id)}/>
       <QuickTile icon="rewards" title="Rewards" detail={bank?`${bank.available} XP available`:'XP and rewards'} accent onClick={()=>navigate('rewards',person.id)}/>
-      <QuickTile icon="training" title="Training / Skill Academy" detail="Workouts, drills and progress" onClick={()=>navigate('today',person.id,'loy-training')}/>
+      <QuickTile icon="training" title="Training" detail={hasPlan(person.slug)?'Half marathon plan, runs and how-tos':'Runs, skills and how-tos'} onClick={()=>navigate('today',person.id,'loy-training')}/>
       {person.id===me.id&&me.role==='kid'?<QuickTile icon="talk" title="Want to talk?" detail="Privately ask Dad, Mom or both" accent onClick={()=>navigate('today',person.id,'loy-talk')}/>:isDad?<QuickTile icon="box" title="Deliveries" detail="Private package tracker" onClick={()=>navigate('today',person.id,'loy-deliveries')}/>:<QuickTile icon="calendar" title="Upcoming events" detail="School and sports" onClick={()=>navigate('calendar',person.id)}/>}
     </div>
     {person.id===me.id&&me.role==='kid'&&<div id="loy-talk" className="loy-anchor"><KidTalkCard me={me} ask={data.talkMine} reload={reloadOnly}/></div>}
@@ -357,6 +358,7 @@ function PersonTab({person,me,isParent,data,today,onEdit,onNight,reload,reloadOn
     <TeamCard entries={team} today={today} showSetup={isParent&&isDad&&!data.teamReady}/>
     {person.role==='kid'&&data.pointsReady&&<PointsCard person={person} isMe={person.id===me.id} bank={bank} rewards={data.rewards} requests={data.requests} bonuses={data.bonuses} data={data} today={today} reload={reloadOnly}/>}
     <div id="loy-training" className="loy-stack loy-anchor">
+      {person.role==='kid'&&<HalfPlanCard person={person} rows={data.training} ready={data.trainingReady} today={today} reload={reloadOnly}/>}
       {person.role==='kid'&&<TrainingCard person={person} rows={data.training} ready={data.trainingReady} today={today} isMe={person.id===me.id} reload={reloadOnly}/>}
       {isParent&&isDad&&person.id===me.id&&<><PracticeCard color={person.color}/><TrainingSummary kids={data.members.filter(m=>m.role==='kid')} rows={data.training} ready={data.trainingReady} today={today}/></>}
     </div>

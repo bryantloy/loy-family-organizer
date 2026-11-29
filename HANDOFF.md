@@ -1,6 +1,6 @@
 # Loy Family Organizer: handoff
 
-Last updated: Sun Nov 29, 2026, 5:30 PM CT. Kept current as work lands, so a new chat can pick up from here.
+Last updated: Sun Nov 29, 2026, 6:10 PM CT. Kept current as work lands, so a new chat can pick up from here.
 
 ## What it is
 
@@ -39,6 +39,7 @@ A private phone app for Bryant, Bryson (14), Bennett (13), Brooks (7) and the bo
 | Points and rewards (shown as XP) | A boy sees his own. Dad and Mom see all three. Only Dad approves | `008_points.sql` (live Nov 28) |
 | New look (dark theme, bottom tabs, calendar) | Everyone | none (live Nov 28) |
 | Switch-day packing lists (live Nov 29) | A boy sees his own. Dad and Mom see all three and edit | `009_packing.sql` (run Nov 29), `010_packing_lists_v2.sql` (run Nov 29) |
+| Training rename, drill how-tos, Bennett's half plan (preview Nov 29, not live yet) | Plan on Bennett's tab: Bennett, Dad, Mom | none |
 
 - **Wording rule (Bryant, Nov 28):** the app never says "custody" on screen, since the boys see it. The boys see "Where we're staying"; Dad and Mom see "Where the boys are staying" (`stayLabel()` in `FamilyApp.jsx`), or "house". Code and database names (`custody_pattern`, `custody.mjs`) stay as they are. Pushed live Nov 28, 11:05 PM CT (commit 5b6fe5b) on his yes.
 - **Custody nights:** the Google Calendar series "Kids with Bryant" and "Kids with Jessalyn" alternate weekly, with handoff on Friday. Stored as one anchor date (`family.custody_pattern`: Fri Nov 13, 2026 = Dad) plus exceptions in `family.custody_overrides` (tap a night to change it). `family.house_on(date)` gives the same answer in SQL.
@@ -55,6 +56,15 @@ A private phone app for Bryant, Bryson (14), Bennett (13), Brooks (7) and the bo
   - The drill and practice text is in `lib/training-data.mjs`, copied word for word from the old app. Rows are saved in `family.training_log`.
   - Training isn't logged in `family.changes` and sends no alerts.
   - The old app's own logs were not imported. Bryant can send its Export JSON backup if he wants them.
+- **Training update (built Nov 29 on `claude/project-thread-q6th2m`, waiting on Bryant's yes after the preview; no SQL):**
+  - Bryant asked (Nov 29) to call the section "Training" instead of drills, let the boys tap a drill to see what it means ("Bryson may not know strides"), and give Bennett a structured plan for his half marathon in January: about 4 runs a week, no runs on soccer days, long runs on weekends.
+  - Rename: the drills button and sheet now say Training ("Bennett's training"); the tile reads "Training"; points text says "Training is 20 each"; Dad's summary says "training sessions". Coach drills on Dad's tab keep their name.
+  - How-tos: `lib/drill-help.mjs` has a kid-friendly "What is it? / Why it helps / Tip" for every drill (a test checks none is missing), shown above the steps when a drill is tapped. The old app's drill text in `training-data.mjs` is unchanged. Relaxed Strides now also shows for Bennett, since his plan uses strides.
+  - Bennett's race: Rock 'n' Roll Arizona Half Marathon, Sun Jan 17, 2027, 7:40 AM start, starts and finishes in Tempe by Tempe Beach Park (course runs through Tempe, Scottsdale and Phoenix; 4-hour limit). Per the race site, each runner picks up their own bib at the expo (no race-day pickup). Registration came from his mom (forwarded to Bryant Oct 28). Race weekend falls on Mom's week (handoff Fri Jan 15).
+  - Soccer days: MS soccer practice Tue and Thu (ParentSquare, Coach Lambrecht). Game days aren't known; the plan says skip a run if a game lands on it.
+  - Plan (`lib/half-plan.mjs`, static, tests in `half-plan.test.mjs`): 7 weeks from Mon Nov 30. Runs Mon, Wed, Fri, and a long run Sat or Sun. Long runs 4, 5, 6.5, 7.5, 9 (Jan 2-3), 6 (taper), then race week (Mon 2.5 + strides, Wed 2, Sat 1.5 shakeout, Sun race). Weekly miles 10.5 to 18 at the peak. Mostly easy effort; three short "steady" runs; strides some Wednesdays. Christmas and New Year's Fridays say "or skip it". Walk breaks encouraged on long runs.
+  - On screen: "Half marathon plan" card above Training on Bennett's tab, with a countdown, one week at a time (arrows), each run tappable for a plain-words explanation and "Log this run" (miles filled in). A logged run ticks off the nearest planned run that week (`matchRuns`). Dad's summary shows "half plan N of 4 runs". The card hides a week after race day.
+  - Bennett has no runs logged in the app yet (checked Nov 29), so the plan assumes a cross country base. Easy to change in `half-plan.mjs` if Bryant wants it lighter or heavier.
 - **Points and rewards (pushed live Nov 28, 9:30 PM CT, commit 95385a9; Bryant confirmed it shows):**
   - Points are worked out by the database (`family.my_points()`), never typed in: up to 2 drills a day x 20, 1 run a day x 30, plus Dad's bonuses (`family.point_bonuses`, and a minus number takes points back).
   - Rewards (`family.rewards`) and their starting prices: pick dinner 80, pick movie night 120, pick the Saturday activity 200. Dad can change prices in the app.
@@ -121,7 +131,7 @@ Bryant shared a planning doc from a ChatGPT session as "an outside set of eyes" 
 - `components/FamilyApp.jsx`: sign-in, data loading, screens, lists, nights.
 - `components/LoyDesign.jsx`, `app/loy-design.css`: the visual redesign (header, bottom tabs, calendar, custody header).
 - `components/Talk.jsx`, `Deliveries.jsx`, `Training.jsx`, `Points.jsx`, `Packing.jsx`: one file per feature.
-- `lib/*.mjs`: logic with tests (`custody`, `team`, `deliveries`, `training`, `points`, `packing`, `dates`, `alerts`).
+- `lib/*.mjs`: logic with tests (`custody`, `team`, `deliveries`, `training`, `points`, `packing`, `dates`, `alerts`, `half-plan`). `lib/drill-help.mjs` holds the drill and run-type explanations.
 - `supabase/001...010_*.sql`: the database, in order. `supabase/functions/family-notify/`: phone alerts.
 - `scripts/make-icon.py`: draws the home-screen icons (`public/icon-192.png`, `icon-512.png`, `apple-touch-icon.png`) from the approved mockup screenshot (not in the repo): the slanted LOY and runners from the header, over a sunset, pier and dune grass. Pushed live Nov 28, 10:25 PM CT (commit 05bd532) after Bryant said "Perfect". Phones keep old icons: remove and re-add the app to see it.
 - `README.md`: the setup steps.
