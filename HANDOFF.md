@@ -103,5 +103,5 @@ Bryant shared a planning doc from a ChatGPT session as "an outside set of eyes" 
 - `components/Talk.jsx`, `Deliveries.jsx`, `Training.jsx`, `Points.jsx`: one file per feature.
 - `lib/*.mjs`: logic with tests (`custody`, `team`, `deliveries`, `training`, `points`, `dates`, `alerts`).
 - `supabase/001...008_*.sql`: the database, in order. `supabase/functions/family-notify/`: phone alerts.
-- `scripts/make-icon.py`: draws the home-screen icons (`public/icon-192.png`, `icon-512.png`, `apple-touch-icon.png`): LOY over a sunset and pier, matching the new logo. New icon on the test branch Nov 28, waiting on Bryant's yes.
+- `scripts/make-icon.py`: draws the home-screen icons (`public/icon-192.png`, `icon-512.png`, `apple-touch-icon.png`) from the approved mockup screenshot (not in the repo): the slanted LOY and runners from the header, over a sunset, pier and dune grass. On the test branch Nov 28 (second try, after he asked for the in-app logo's look), waiting on Bryant's yes.
 - `README.md`: the setup steps.
