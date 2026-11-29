@@ -1,6 +1,6 @@
 # Loy Family Organizer: handoff
 
-Last updated: Sat Nov 28, 2026, 11:06 PM CT. Kept current as work lands, so a new chat can pick up from here.
+Last updated: Sun Nov 29, 2026, 9:30 AM CT. Kept current as work lands, so a new chat can pick up from here.
 
 ## What it is
 
@@ -38,6 +38,7 @@ A private phone app for Bryant, Bryson (14), Bennett (13), Brooks (7) and the bo
 | Training | A boy sees his own. Dad and Mom see all three | `007_training.sql` |
 | Points and rewards (shown as XP) | A boy sees his own. Dad and Mom see all three. Only Dad approves | `008_points.sql` (live Nov 28) |
 | New look (dark theme, bottom tabs, calendar) | Everyone | none (live Nov 28) |
+| Switch-day packing lists (test branch, not live) | A boy sees his own. Dad and Mom see all three and edit | `009_packing.sql` (not run yet) |
 
 - **Wording rule (Bryant, Nov 28):** the app never says "custody" on screen, since the boys see it. The boys see "Where we're staying"; Dad and Mom see "Where the boys are staying" (`stayLabel()` in `FamilyApp.jsx`), or "house". Code and database names (`custody_pattern`, `custody.mjs`) stay as they are. Pushed live Nov 28, 11:05 PM CT (commit 5b6fe5b) on his yes.
 - **Custody nights:** the Google Calendar series "Kids with Bryant" and "Kids with Jessalyn" alternate weekly, with handoff on Friday. Stored as one anchor date (`family.custody_pattern`: Fri Nov 13, 2026 = Dad) plus exceptions in `family.custody_overrides` (tap a night to change it). `family.house_on(date)` gives the same answer in SQL.
@@ -60,9 +61,22 @@ A private phone app for Bryant, Bryson (14), Bennett (13), Brooks (7) and the bo
   - A boy asks for a reward on one of Dad's nights in the next 5 weeks (a Saturday for the Saturday activity). The points are held while it waits. Dad says Yes or No on the Family tab. Yes puts it on the boy's list for that day.
   - Reward items don't alert Mom, since they're on Dad's nights. There's no phone alert to Dad for a new ask yet: he sees it on the Family tab.
 
+- **Switch-day packing lists (built Nov 29 on `claude/packing-list`, not live, SQL not run):**
+  - Replaces the "Shared packing lists: not enabled yet" card on the Handoff screen. One card per boy (a boy sees only his own).
+  - The list is for the next switch between houses: the switch day itself, the day after (so a parent can still check the bag), or else the next night the house changes within 14 days (`lib/packing.mjs` `packingSwitch`, same window as `family.packing_switch_ok`). First one is Fri Dec 4 (to Mom's).
+  - Items are "every switch" or one-off for one switch (`family.packing_items.switch_on`). Dad and Mom add or remove items with Edit list; removing turns it off (`active = false`) so earned XP stays.
+  - The boy taps an item when packed. Dad or Mom taps "Looks good", which verifies everything packed so far (`family.packing_verify`). Each verified item earns 5 XP once per switch (`family.packing_xp()`). Only a parent can untick a verified item. Ticks go only through `family.packing_check`.
+  - `family.my_points()` gained a `packing` column (dropped and recreated in 009); `available` and `this_week` include it.
+  - Brooks gets big emoji tiles; the older boys get a grouped checklist (School, Chargers and tech, Sports, Clothes, Other).
+  - Parents see "N packed items to check" in Needs your attention. A boy's Handoff tile reads "Pack for Fri, Dec 4: 3 of 11".
+  - Starting lists are Claude's draft, seeded by 009 only for a boy with no items. Brooks has a one-off "Both Broncos jerseys" for Dec 4 (two games Sat Dec 5, light at 9 and dark at 10, from the calendar).
+  - Decisions Claude made that Bryant may change: either parent verifies, only parents edit lists, 5 XP per item.
+  - Not logged in `family.changes`, no alerts.
+  - Tested Nov 29 on a throwaway local Postgres (all slices 001-009, run twice): each boy sees only his own list, can't tick a brother's, can't tick a non-switch day or another switch's one-off, can't verify or write tables directly; Mom and Dad verify and edit; XP counts once; reward asks still work with the new `my_points`.
+
 ## Build order (what's left)
 
-Agreed with Bryant on Nov 28:
+Agreed with Bryant on Nov 28 (packing lists were added from his Tasks page Nov 29, ahead of chores):
 
 1. ~~Training moves in~~ (done, live).
 2. **Points and rewards:** built and tested. Bryant ran `008_points.sql` Nov 28 and it checked out on the live database (rewards, privacy rules, custody overrides, each person's view). On his yes it was pushed to the live branch (commit 95385a9). Bryant confirmed on his phone that it shows (9:46 PM). The live site can't be loaded from the cloud session, so going-live checks are his.
@@ -78,7 +92,7 @@ Ideas for later: a phone alert to Dad for reward asks, letting Mom give bonus po
 
 Bryant shared a planning doc from a ChatGPT session as "an outside set of eyes" and said he isn't sold on changing everything. Its full text is saved in the project folder as `family-organizer/reference/chatgpt-master-handoff-v1.md`, and its v1.1 (which folds in this file) as `chatgpt-master-handoff-v1.1.md`. Its v1.1 lists 008 as not run: Bryant ran it Nov 28 and it was checked on the live database. Nothing below is agreed yet; these are candidates to put to him.
 
-- **Switch-day packing list (strongest idea):** one shared list per boy for each handoff. Permanent items come back every switch, one-off items for that switch only. The boy checks an item, either parent verifies it, and verified items earn points once. Brooks gets big picture tiles. Fits in before or with chores.
+- **Switch-day packing list (strongest idea, now built, see above):** one shared list per boy for each handoff. Permanent items come back every switch, one-off items for that switch only. The boy checks an item, either parent verifies it, and verified items earn points once. Brooks gets big picture tiles. Fits in before or with chores.
 - **Phone alerts for the boys:** today only parents can turn on alerts (`family.save_push` is parent-only). Boys would want one when Dad says yes to a reward or a packing item is verified.
 - **Collectible cards from the Loy Travel app:** small, frequent rewards and pack openings, kept separate from spendable points. Must not copy the travel app's open (anonymous) database rules.
 - **Mom offering her own rewards** for her weeks, which she approves. Open question for Bryant.
@@ -101,8 +115,8 @@ Bryant shared a planning doc from a ChatGPT session as "an outside set of eyes" 
 
 - `components/FamilyApp.jsx`: sign-in, data loading, screens, lists, nights.
 - `components/LoyDesign.jsx`, `app/loy-design.css`: the visual redesign (header, bottom tabs, calendar, custody header).
-- `components/Talk.jsx`, `Deliveries.jsx`, `Training.jsx`, `Points.jsx`: one file per feature.
-- `lib/*.mjs`: logic with tests (`custody`, `team`, `deliveries`, `training`, `points`, `dates`, `alerts`).
-- `supabase/001...008_*.sql`: the database, in order. `supabase/functions/family-notify/`: phone alerts.
+- `components/Talk.jsx`, `Deliveries.jsx`, `Training.jsx`, `Points.jsx`, `Packing.jsx`: one file per feature.
+- `lib/*.mjs`: logic with tests (`custody`, `team`, `deliveries`, `training`, `points`, `packing`, `dates`, `alerts`).
+- `supabase/001...009_*.sql`: the database, in order. `supabase/functions/family-notify/`: phone alerts.
 - `scripts/make-icon.py`: draws the home-screen icons (`public/icon-192.png`, `icon-512.png`, `apple-touch-icon.png`) from the approved mockup screenshot (not in the repo): the slanted LOY and runners from the header, over a sunset, pier and dune grass. Pushed live Nov 28, 10:25 PM CT (commit 05bd532) after Bryant said "Perfect". Phones keep old icons: remove and re-add the app to see it.
 - `README.md`: the setup steps.
