@@ -164,3 +164,4 @@ input, select, textarea { width: 100%; padding: 10px 12px; border-radius: 10px; 
 .st { font-weight: 600; }
 .st-out_for_delivery { color: var(--accent); }
 .st-delayed, .st-problem { color: var(--danger); }
+button.parcel-body { background: none; border: 0; padding: 0; text-align: left; cursor: pointer; }
