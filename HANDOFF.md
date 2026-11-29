@@ -38,7 +38,7 @@ A private phone app for Bryant, Bryson (14), Bennett (13), Brooks (7) and the bo
 | Training | A boy sees his own. Dad and Mom see all three | `007_training.sql` |
 | Points and rewards (shown as XP) | A boy sees his own. Dad and Mom see all three. Only Dad approves | `008_points.sql` (live Nov 28) |
 | New look (dark theme, bottom tabs, calendar) | Everyone | none (live Nov 28) |
-| Switch-day packing lists (test branch, not live) | A boy sees his own. Dad and Mom see all three and edit | `009_packing.sql` (not run yet) |
+| Switch-day packing lists (test branch, not live) | A boy sees his own. Dad and Mom see all three and edit | `009_packing.sql` (run Nov 29) |
 
 - **Wording rule (Bryant, Nov 28):** the app never says "custody" on screen, since the boys see it. The boys see "Where we're staying"; Dad and Mom see "Where the boys are staying" (`stayLabel()` in `FamilyApp.jsx`), or "house". Code and database names (`custody_pattern`, `custody.mjs`) stay as they are. Pushed live Nov 28, 11:05 PM CT (commit 5b6fe5b) on his yes.
 - **Custody nights:** the Google Calendar series "Kids with Bryant" and "Kids with Jessalyn" alternate weekly, with handoff on Friday. Stored as one anchor date (`family.custody_pattern`: Fri Nov 13, 2026 = Dad) plus exceptions in `family.custody_overrides` (tap a night to change it). `family.house_on(date)` gives the same answer in SQL.
@@ -61,7 +61,7 @@ A private phone app for Bryant, Bryson (14), Bennett (13), Brooks (7) and the bo
   - A boy asks for a reward on one of Dad's nights in the next 5 weeks (a Saturday for the Saturday activity). The points are held while it waits. Dad says Yes or No on the Family tab. Yes puts it on the boy's list for that day.
   - Reward items don't alert Mom, since they're on Dad's nights. There's no phone alert to Dad for a new ask yet: he sees it on the Family tab.
 
-- **Switch-day packing lists (built Nov 29 on `claude/packing-list`, not live, SQL not run):**
+- **Switch-day packing lists (built Nov 29 on `claude/packing-list`, not live; Bryant ran the SQL Nov 29, 9:07 AM CT):**
   - Replaces the "Shared packing lists: not enabled yet" card on the Handoff screen. One card per boy (a boy sees only his own).
   - The list is for the next switch between houses: the switch day itself, the day after (so a parent can still check the bag), or else the next night the house changes within 14 days (`lib/packing.mjs` `packingSwitch`, same window as `family.packing_switch_ok`). First one is Fri Dec 4 (to Mom's).
   - Items are "every switch" or one-off for one switch (`family.packing_items.switch_on`). Dad and Mom add or remove items with Edit list; removing turns it off (`active = false`) so earned XP stays.
@@ -72,6 +72,7 @@ A private phone app for Bryant, Bryson (14), Bennett (13), Brooks (7) and the bo
   - Starting lists are Claude's draft, seeded by 009 only for a boy with no items. Brooks has a one-off "Both Broncos jerseys" for Dec 4 (two games Sat Dec 5, light at 9 and dark at 10, from the calendar).
   - Decisions Claude made that Bryant may change: either parent verifies, only parents edit lists, 5 XP per item.
   - Not logged in `family.changes`, no alerts.
+  - Checked on the live database after Bryant ran 009 (Nov 29): 11, 13 and 9 items for Bryson, Bennett and Brooks (Brooks's 9th is the Dec 4 one-off), new functions and `my_points` packing column present, RLS on both tables.
   - Tested Nov 29 on a throwaway local Postgres (all slices 001-009, run twice): each boy sees only his own list, can't tick a brother's, can't tick a non-switch day or another switch's one-off, can't verify or write tables directly; Mom and Dad verify and edit; XP counts once; reward asks still work with the new `my_points`.
 
 ## Build order (what's left)
