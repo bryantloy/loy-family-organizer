@@ -1,6 +1,6 @@
 # Loy Family Organizer: handoff
 
-Last updated: Sat Nov 28, 2026, 9:30 PM CT. Kept current as work lands, so a new chat can pick up from here.
+Last updated: Sat Nov 28, 2026, 9:30 PM CT (ideas section added 9:25 PM). Kept current as work lands, so a new chat can pick up from here.
 
 ## What it is
 
@@ -68,10 +68,25 @@ Agreed with Bryant on Nov 28:
 4. **1:1 days:** a boy asks for a day with Dad (400 points). On Dad's week, Dad's OK is enough. On Mom's week, Mom gets an alert and must OK it too. The day shows on the custody calendar for that boy only. `custody_overrides` is for the whole family, so this needs its own per-boy mark. Points come off once both have said yes.
 5. **Retire the old Loy Training Club app** once Bryant has checked the new one.
 
-Ideas for later: a handoff checklist (what each boy packs on switch day), a phone alert to Dad for reward asks, letting Mom give bonus points, automatic school email reading.
+Ideas for later: a phone alert to Dad for reward asks, letting Mom give bonus points, automatic school email reading.
+
+### Ideas from an outside review (ChatGPT, Nov 28)
+
+Bryant shared a planning doc from a ChatGPT session as "an outside set of eyes" and said he isn't sold on changing everything. Its full text is saved in the project folder as `family-organizer/reference/chatgpt-master-handoff-v1.md`. Nothing below is agreed yet; these are candidates to put to him.
+
+- **Switch-day packing list (strongest idea):** one shared list per boy for each handoff. Permanent items come back every switch, one-off items for that switch only. The boy checks an item, either parent verifies it, and verified items earn points once. Brooks gets big picture tiles. Fits in before or with chores.
+- **Phone alerts for the boys:** today only parents can turn on alerts (`family.save_push` is parent-only). Boys would want one when Dad says yes to a reward or a packing item is verified.
+- **Collectible cards from the Loy Travel app:** small, frequent rewards and pack openings, kept separate from spendable points. Must not copy the travel app's open (anonymous) database rules.
+- **Mom offering her own rewards** for her weeks, which she approves. Open question for Bryant.
+- **Lifetime points kept separate from spendable points**, for levels and badges later.
+- **Points are positive only:** the doc suggests no taking points away as punishment. The app's minus bonus is meant only to fix mistakes.
+- **Bigger ideas, later:** a Today screen and bottom tabs, month calendar, separating events from to-dos, per-child custody exceptions and handoff time, transport (who drives), school email import with a review inbox, a more reliable alert queue.
+- **Conflict to settle:** the doc says Bryant had a separate training rebuild underway and not to migrate the old app. Training has since been rebuilt in the organizer at his ask and is live. Ask whether that other rebuild still matters.
+- **Prices differ:** the doc suggested 100 / 250 / 500 (dinner / weekend activity / 1:1 day). The app uses 80 / 120 / 200 and 400 planned for a 1:1 day; Dad can change prices in the app.
 
 ## Open items
 
+- The GitHub repo is public (checked Nov 28) and holds the boys' names, school items and this file. Recommended Bryant make it private (GitHub repo Settings, General, Danger Zone, Change visibility). Not done yet.
 - Mom's phone alerts aren't set up or tested.
 - The first real test of "Want to talk?" will be a boy tapping it.
 - The empty duplicate Vercel project in the work team is still to be deleted (Bryant will do it).
