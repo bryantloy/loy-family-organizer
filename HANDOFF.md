@@ -36,7 +36,7 @@ A private phone app for Bryant, Bryson (14), Bennett (13), Brooks (7) and the bo
 | "Want to talk?" button | Each boy, and the parent(s) he picks | `004_talk_requests.sql` |
 | Deliveries | Dad only | `005_deliveries.sql`, `006_delivery_edits.sql` |
 | Training | A boy sees his own. Dad and Mom see all three | `007_training.sql` |
-| Points and rewards | A boy sees his own. Dad and Mom see all three. Only Dad approves | `008_points.sql` (being built) |
+| Points and rewards | A boy sees his own. Dad and Mom see all three. Only Dad approves | `008_points.sql` (run Nov 28; app not live yet) |
 
 - **Custody nights:** the Google Calendar series "Kids with Bryant" and "Kids with Jessalyn" alternate weekly, with handoff on Friday. Stored as one anchor date (`family.custody_pattern`: Fri Nov 13, 2026 = Dad) plus exceptions in `family.custody_overrides` (tap a night to change it). `family.house_on(date)` gives the same answer in SQL.
 - **Lists:** `family.items` holds tests, quizzes, projects, homework, meets, games, practices, events, appointments and to-dos per person. Quick add is the + button.
@@ -63,7 +63,7 @@ A private phone app for Bryant, Bryson (14), Bennett (13), Brooks (7) and the bo
 Agreed with Bryant on Nov 28:
 
 1. ~~Training moves in~~ (done, live).
-2. **Points and rewards:** built and tested. Next: Bryant runs `008_points.sql`, then it goes live on his yes.
+2. **Points and rewards:** built and tested. Bryant ran `008_points.sql` Nov 28 and it checked out on the live database (rewards, privacy rules, custody overrides, each person's view). Next: the app goes live on his yes.
 3. **Chores, on Dad's weeks only:** Dad sets each boy's chores and what they're worth. They show only on nights at Dad's. The boy taps Done, Dad taps OK, and the points go in.
 4. **1:1 days:** a boy asks for a day with Dad (400 points). On Dad's week, Dad's OK is enough. On Mom's week, Mom gets an alert and must OK it too. The day shows on the custody calendar for that boy only. `custody_overrides` is for the whole family, so this needs its own per-boy mark. Points come off once both have said yes.
 5. **Retire the old Loy Training Club app** once Bryant has checked the new one.
@@ -72,7 +72,7 @@ Ideas for later: a phone alert to Dad for reward asks, letting Mom give bonus po
 
 ### Ideas from an outside review (ChatGPT, Nov 28)
 
-Bryant shared a planning doc from a ChatGPT session as "an outside set of eyes" and said he isn't sold on changing everything. Its full text is saved in the project folder as `family-organizer/reference/chatgpt-master-handoff-v1.md`. Nothing below is agreed yet; these are candidates to put to him.
+Bryant shared a planning doc from a ChatGPT session as "an outside set of eyes" and said he isn't sold on changing everything. Its full text is saved in the project folder as `family-organizer/reference/chatgpt-master-handoff-v1.md`, and its v1.1 (which folds in this file) as `chatgpt-master-handoff-v1.1.md`. Its v1.1 lists 008 as not run: Bryant ran it Nov 28 and it was checked on the live database. Nothing below is agreed yet; these are candidates to put to him.
 
 - **Switch-day packing list (strongest idea):** one shared list per boy for each handoff. Permanent items come back every switch, one-off items for that switch only. The boy checks an item, either parent verifies it, and verified items earn points once. Brooks gets big picture tiles. Fits in before or with chores.
 - **Phone alerts for the boys:** today only parents can turn on alerts (`family.save_push` is parent-only). Boys would want one when Dad says yes to a reward or a packing item is verified.
