@@ -1,6 +1,6 @@
 # Loy Family Organizer: handoff
 
-Last updated: Sat Nov 28, 2026, 9:47 PM CT. Kept current as work lands, so a new chat can pick up from here.
+Last updated: Sat Nov 28, 2026, 10:10 PM CT. Kept current as work lands, so a new chat can pick up from here.
 
 ## What it is
 
@@ -64,7 +64,7 @@ Agreed with Bryant on Nov 28:
 
 1. ~~Training moves in~~ (done, live).
 2. **Points and rewards:** built and tested. Bryant ran `008_points.sql` Nov 28 and it checked out on the live database (rewards, privacy rules, custody overrides, each person's view). On his yes it was pushed to the live branch (commit 95385a9). Bryant confirmed on his phone that it shows (9:46 PM). The live site can't be loaded from the cloud session, so going-live checks are his.
-**Paused Nov 28, 9:46 PM:** Bryant is having ChatGPT build a visual redesign and will share it when finished. Look at it before starting chores. It will touch `components/FamilyApp.jsx` and `app/globals.css`, so merge it onto the live branch's latest (training and points) rather than an older copy.
+**Visual redesign (Nov 28, 10 PM, on the test branch, not live yet):** Bryant had ChatGPT design a new look and sent it as one file (kept out of the repo at his ask; a copy is in the project folder's `family-organizer/reference/`). Applied on `claude/project-thread-nqxl70` on top of the live code: dark navy theme, the coastal logo (`public/loy-coastal.png`), bottom tabs (Today, Calendar, Handoff, Rewards, More), month/week/agenda calendar, and new Today and personal screens built from the existing cards. New files `components/LoyDesign.jsx` and `app/loy-design.css`. No database change. Talk, deliveries, training, points and who-sees-what are unchanged. Tests and build pass. Bryant chose "XP" as the word for points everywhere on screen (the database still calls them points). Three cards say "not enabled yet": shared packing lists, collectible cards, and phone alerts for the boys. The Friday 4 PM handoff shown matches his calendar. Goes live only on his yes.
 
 3. **Chores, on Dad's weeks only:** Dad sets each boy's chores and what they're worth. They show only on nights at Dad's. The boy taps Done, Dad taps OK, and the points go in.
 4. **1:1 days:** a boy asks for a day with Dad (400 points). On Dad's week, Dad's OK is enough. On Mom's week, Mom gets an alert and must OK it too. The day shows on the custody calendar for that boy only. `custody_overrides` is for the whole family, so this needs its own per-boy mark. Points come off once both have said yes.
@@ -97,7 +97,8 @@ Bryant shared a planning doc from a ChatGPT session as "an outside set of eyes" 
 
 ## Repo map
 
-- `components/FamilyApp.jsx`: sign-in, data loading, tabs, lists, nights.
+- `components/FamilyApp.jsx`: sign-in, data loading, screens, lists, nights.
+- `components/LoyDesign.jsx`, `app/loy-design.css`: the visual redesign (header, bottom tabs, calendar, custody header).
 - `components/Talk.jsx`, `Deliveries.jsx`, `Training.jsx`, `Points.jsx`: one file per feature.
 - `lib/*.mjs`: logic with tests (`custody`, `team`, `deliveries`, `training`, `points`, `dates`, `alerts`).
 - `supabase/001...008_*.sql`: the database, in order. `supabase/functions/family-notify/`: phone alerts.

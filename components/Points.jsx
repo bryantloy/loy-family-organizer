@@ -31,7 +31,7 @@ export function PointsCard({ person, isMe, bank, rewards, requests, bonuses, dat
   return (
     <section className="card points" style={{ '--c': person.color }}>
       <div className="row-between">
-        <h2>Points</h2>
+        <h2>XP</h2>
         {b.this_week > 0 && <span className="muted small">+{b.this_week} this week</span>}
       </div>
       <p className="points-big">{b.available}<span className="small muted"> to spend{b.held ? ` · ${b.held} waiting on Dad` : ''}</span></p>
@@ -44,7 +44,7 @@ export function PointsCard({ person, isMe, bank, rewards, requests, bonuses, dat
             <li key={r.id}>
               <div className="train-body">
                 <span className="title">{r.emoji} {r.name}</span>
-                <span className="meta">{r.cost} points{r.pick === 'dad_saturday' ? ' · a Saturday at Dad\'s' : r.pick === 'dad_night' ? ' · a night at Dad\'s' : ''}</span>
+                <span className="meta">{r.cost} XP{r.pick === 'dad_saturday' ? ' · a Saturday at Dad\'s' : r.pick === 'dad_night' ? ' · a night at Dad\'s' : ''}</span>
               </div>
               {isMe && (pending ? <span className="muted small">Asked</span> : short ? <span className="muted small">{short} more</span> : <button className="small primary" onClick={() => setAsking(r)}>Ask</button>)}
             </li>
@@ -105,7 +105,7 @@ function AskSheet({ reward, data, today, onClose, onSaved }) {
           </>
         )}
         <label>{reward.id === 'dinner' ? 'What do you want?' : 'Your idea'} (optional)<input value={note} onChange={(e) => setNote(e.target.value)} maxLength={120} /></label>
-        <p className="muted small">{reward.cost} points are held until Dad says yes. If he says no, you get them back.</p>
+        <p className="muted small">{reward.cost} XP is held until Dad says yes. If he says no, you get it back.</p>
         {error && <p className="error">{error}</p>}
         <button className="primary" disabled={busy || (needsDay && !day)}>{busy ? 'Sending…' : 'Ask Dad'}</button>
       </form>
@@ -137,7 +137,7 @@ export function RewardInbox({ requests, byId, reload }) {
             <li key={r.id}>
               <div className="train-body">
                 <span className="title">{k && <span className="who-chip" style={{ '--c': k.color }}>{k.name}</span>} {r.emoji} {r.name}</span>
-                <span className="meta">{r.wanted_on ? fmt(r.wanted_on) : ''} · {r.cost} points{r.note ? ` · “${r.note}”` : ''}</span>
+                <span className="meta">{r.wanted_on ? fmt(r.wanted_on) : ''} · {r.cost} XP{r.note ? ` · “${r.note}”` : ''}</span>
               </div>
               <div className="parcel-actions">
                 <button className="small primary" disabled={busy === r.id} onClick={() => decide(r, true)}>Yes</button>
@@ -158,17 +158,17 @@ export function PointsAdmin({ kids, banks, rewards, ready, reload, color }) {
   if (!ready) {
     return (
       <section className="card">
-        <h2>Points</h2>
-        <p className="muted small">Points and rewards show here once the points setup SQL has been run in Supabase.</p>
+        <h2>XP</h2>
+        <p className="muted small">XP and rewards show here once the points setup SQL has been run in Supabase.</p>
       </section>
     );
   }
   return (
     <section className="card" style={{ '--c': color }}>
       <div className="row-between">
-        <h2>Points</h2>
+        <h2>XP</h2>
         <span>
-          <button className="link small" onClick={() => setSheet('bonus')}>Give points</button>
+          <button className="link small" onClick={() => setSheet('bonus')}>Give XP</button>
           {' · '}
           <button className="link small" onClick={() => setSheet('prices')}>Prices</button>
         </span>
@@ -205,7 +205,7 @@ function BonusSheet({ kids, onClose, onSaved }) {
     onSaved();
   }
   return (
-    <Sheet title="Give points" onClose={onClose}>
+    <Sheet title="Give XP" onClose={onClose}>
       <form className="form" onSubmit={save}>
         <div className="chips">
           {kids.map((k) => <button type="button" key={k.id} className={who === k.id ? 'chip on' : 'chip'} style={{ '--c': k.color }} onClick={() => setWho(k.id)}>{k.name}</button>)}
@@ -213,10 +213,10 @@ function BonusSheet({ kids, onClose, onSaved }) {
         <div className="chips">
           {[10, 25, 50].map((n) => <button type="button" key={n} className={Number(points) === n ? 'chip on' : 'chip'} onClick={() => setPoints(String(n))}>+{n}</button>)}
         </div>
-        <label>Points (use a minus to take some back)<input type="number" inputMode="numeric" min="-500" max="500" step="1" value={points} onChange={(e) => setPoints(e.target.value)} required /></label>
+        <label>XP (use a minus to take some back)<input type="number" inputMode="numeric" min="-500" max="500" step="1" value={points} onChange={(e) => setPoints(e.target.value)} required /></label>
         <label>For<input value={reason} onChange={(e) => setReason(e.target.value)} maxLength={80} placeholder="Great math test" required /></label>
         {error && <p className="error">{error}</p>}
-        <button className="primary" disabled={busy || !Number(points)}>{busy ? 'Saving…' : 'Give points'}</button>
+        <button className="primary" disabled={busy || !Number(points)}>{busy ? 'Saving…' : 'Give XP'}</button>
       </form>
     </Sheet>
   );
