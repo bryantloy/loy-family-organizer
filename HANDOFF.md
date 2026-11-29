@@ -1,6 +1,6 @@
 # Loy Family Organizer: handoff
 
-Last updated: Sat Nov 28, 2026, 10:30 PM CT. Kept current as work lands, so a new chat can pick up from here.
+Last updated: Sat Nov 28, 2026, 10:25 PM CT. Kept current as work lands, so a new chat can pick up from here.
 
 ## What it is
 
@@ -103,5 +103,5 @@ Bryant shared a planning doc from a ChatGPT session as "an outside set of eyes" 
 - `components/Talk.jsx`, `Deliveries.jsx`, `Training.jsx`, `Points.jsx`: one file per feature.
 - `lib/*.mjs`: logic with tests (`custody`, `team`, `deliveries`, `training`, `points`, `dates`, `alerts`).
 - `supabase/001...008_*.sql`: the database, in order. `supabase/functions/family-notify/`: phone alerts.
-- `scripts/make-icon.py`: draws the home-screen icons (`public/icon-192.png`, `icon-512.png`, `apple-touch-icon.png`) from the approved mockup screenshot (not in the repo): the slanted LOY and runners from the header, over a sunset, pier and dune grass. On the test branch Nov 28 (second try, after he asked for the in-app logo's look), waiting on Bryant's yes.
+- `scripts/make-icon.py`: draws the home-screen icons (`public/icon-192.png`, `icon-512.png`, `apple-touch-icon.png`) from the approved mockup screenshot (not in the repo): the slanted LOY and runners from the header, over a sunset, pier and dune grass. Pushed live Nov 28, 10:25 PM CT (commit 05bd532) after Bryant said "Perfect". Phones keep old icons: remove and re-add the app to see it.
 - `README.md`: the setup steps.
