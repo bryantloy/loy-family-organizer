@@ -1,6 +1,6 @@
 # Loy Family Organizer: handoff
 
-Last updated: Sat Nov 28, 2026, 10:40 PM CT. Kept current as work lands, so a new chat can pick up from here.
+Last updated: Sat Nov 28, 2026, 11:06 PM CT. Kept current as work lands, so a new chat can pick up from here.
 
 ## What it is
 
@@ -39,7 +39,7 @@ A private phone app for Bryant, Bryson (14), Bennett (13), Brooks (7) and the bo
 | Points and rewards (shown as XP) | A boy sees his own. Dad and Mom see all three. Only Dad approves | `008_points.sql` (live Nov 28) |
 | New look (dark theme, bottom tabs, calendar) | Everyone | none (live Nov 28) |
 
-- **Wording rule (Bryant, Nov 28):** the app never says "custody" on screen, since the boys see it. The boys see "Where we're staying"; Dad and Mom see "Where the boys are staying" (`stayLabel()` in `FamilyApp.jsx`), or "house". Code and database names (`custody_pattern`, `custody.mjs`) stay as they are. Renamed on the test branch Nov 28, waiting on his yes to go live.
+- **Wording rule (Bryant, Nov 28):** the app never says "custody" on screen, since the boys see it. The boys see "Where we're staying"; Dad and Mom see "Where the boys are staying" (`stayLabel()` in `FamilyApp.jsx`), or "house". Code and database names (`custody_pattern`, `custody.mjs`) stay as they are. Pushed live Nov 28, 11:05 PM CT (commit 5b6fe5b) on his yes.
 - **Custody nights:** the Google Calendar series "Kids with Bryant" and "Kids with Jessalyn" alternate weekly, with handoff on Friday. Stored as one anchor date (`family.custody_pattern`: Fri Nov 13, 2026 = Dad) plus exceptions in `family.custody_overrides` (tap a night to change it). `family.house_on(date)` gives the same answer in SQL.
 - **Lists:** `family.items` holds tests, quizzes, projects, homework, meets, games, practices, events, appointments and to-dos per person. Quick add is the + button.
 - **Broncos:** read live from the Broncos app's `football.team_events` through `family.team_events()`, for teams in `family.team_links` (Brooks plays, Dad coaches the OB Broncos 8U). Edit the schedule in the Broncos app.
