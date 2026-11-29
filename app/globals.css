@@ -165,3 +165,28 @@ input, select, textarea { width: 100%; padding: 10px 12px; border-radius: 10px; 
 .st-out_for_delivery { color: var(--accent); }
 .st-delayed, .st-problem { color: var(--danger); }
 button.parcel-body { background: none; border: 0; padding: 0; text-align: left; cursor: pointer; }
+
+/* Training */
+.train-actions { display: flex; gap: 8px; flex-wrap: wrap; margin: 4px 0 8px; }
+.train-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.train-list li { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.train-list li:last-child { border-bottom: 0; }
+.train-body { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.train-body .title, .drill .title { font-weight: 600; overflow-wrap: anywhere; }
+.train-body .meta, .drill .meta { font-size: 0.8rem; color: var(--muted); overflow-wrap: anywhere; }
+.badges { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 0; }
+.badge { padding: 3px 8px; border-radius: 999px; background: var(--bg); color: var(--muted); }
+.badge.got { color: var(--text); font-weight: 600; }
+.drill-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+button.drill { width: 100%; display: flex; gap: 12px; align-items: center; text-align: left; padding: 10px; border-radius: 12px; }
+.drill-emoji { font-size: 1.8rem; line-height: 1; flex: 0 0 auto; }
+.drill-body { display: grid; gap: 2px; min-width: 0; }
+.steps { margin: 8px 0 12px; padding-left: 20px; display: grid; gap: 6px; }
+.scale { display: grid; gap: 4px; }
+.scale p { margin: 0; }
+.scale-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.scale-row .chip { justify-content: center; text-align: center; }
+.scale-ends { display: flex; justify-content: space-between; }
+.coach-drill { width: 100%; }
+.coach-drill summary { cursor: pointer; }
+.coach-drill p { margin: 6px 0 0; }

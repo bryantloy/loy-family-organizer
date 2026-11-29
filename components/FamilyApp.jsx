@@ -7,6 +7,7 @@ import { toEntries, byWhen } from '@/lib/team.mjs';
 import { pushSupported, currentSubscription, turnOnAlerts, dropAlerts, pingOtherParent } from '@/lib/alerts.mjs';
 import { KidTalkCard, ParentTalkCards } from '@/components/Talk.jsx';
 import { DeliveriesCard } from '@/components/Deliveries.jsx';
+import { TrainingCard, TrainingSummary, PracticeCard } from '@/components/Training.jsx';
 
 const KINDS = [
   ['test', 'Test'],
@@ -112,12 +113,12 @@ function SignIn() {
 }
 
 function useFamilyData(enabled) {
-  const [state, setState] = useState({ loading: true, error: '', members: [], pattern: null, overrides: new Map(), items: [], team: [], teamReady: false, changes: [], talkInbox: [], talkMine: null, deliveries: [], deliveriesReady: false });
+  const [state, setState] = useState({ loading: true, error: '', members: [], pattern: null, overrides: new Map(), items: [], team: [], teamReady: false, changes: [], talkInbox: [], talkMine: null, deliveries: [], deliveriesReady: false, training: [], trainingReady: false });
 
   const load = useCallback(async () => {
     if (!enabled) return;
     const since = addDays(todayISO(), -60);
-    const [m, p, o, i, t, c, ti, tm, dl] = await Promise.all([
+    const [m, p, o, i, t, c, ti, tm, dl, tr] = await Promise.all([
       supabase.from('members').select('*').order('sort'),
       supabase.from('custody_pattern').select('*').maybeSingle(),
       supabase.from('custody_overrides').select('*'),
@@ -135,6 +136,9 @@ function useFamilyData(enabled) {
       // Dad's Deliveries list. Only Dad's login gets rows back. Skipped until
       // the slice 5 SQL is run.
       supabase.from('deliveries').select('*').eq('hidden', false).order('expected_on', { nullsFirst: false }),
+      // Training (runs, drills, check-ins): a boy gets his own, Dad and Mom
+      // every boy's. Skipped until the slice 6 SQL is run.
+      supabase.from('training_log').select('*').gte('on_date', addDays(todayISO(), -120)).order('on_date', { ascending: false }).limit(1000),
     ]);
     const err = m.error || p.error || o.error || i.error;
     setState({
@@ -151,6 +155,8 @@ function useFamilyData(enabled) {
       talkMine: tm.error ? null : (tm.data || [])[0] || null,
       deliveries: dl.error ? [] : dl.data || [],
       deliveriesReady: !dl.error,
+      training: tr.error ? [] : tr.data || [],
+      trainingReady: !tr.error,
     });
   }, [enabled]);
 
@@ -311,6 +317,9 @@ function PersonTab({ person, me, isParent, data, today, onEdit, onNight, reload,
       {person.id === me.id && me.role === 'kid' && <KidTalkCard me={me} ask={data.talkMine} reload={reloadOnly} />}
       {isDad ? <WeeksCard data={data} today={today} /> : <Tonight data={data} today={today} who={person.name} />}
       <TeamCard entries={data.team.filter((e) => e.member_ids.includes(person.id))} today={today} showSetup={isParent && isDad && !data.teamReady} />
+      {person.role === 'kid' && <TrainingCard person={person} rows={data.training} ready={data.trainingReady} today={today} isMe={person.id === me.id} reload={reloadOnly} />}
+      {isParent && isDad && person.id === me.id && <PracticeCard color={person.color} />}
+      {isParent && isDad && person.id === me.id && <TrainingSummary kids={data.members.filter((m) => m.role === 'kid')} rows={data.training} ready={data.trainingReady} today={today} />}
       {isParent && isDad && person.id === me.id && <DeliveriesCard rows={data.deliveries} ready={data.deliveriesReady} today={today} reload={reloadOnly} />}
       <section className="card">
         <h2>{person.id === me.id ? 'Your list' : `${person.name}'s list`}</h2>

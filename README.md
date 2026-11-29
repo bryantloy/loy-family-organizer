@@ -28,6 +28,12 @@ plus tests, meets, games and to-dos per person.
   A scheduled check fills it through `family.save_delivery(...)` (owner and service role only), keyed by a
   hash of its own order id, and clears old rows with `family.tidy_deliveries()`. No tracking or order
   numbers or links are stored. Set up by `supabase/005_deliveries.sql`. Dad can tap a package to edit it; once edited (`006_delivery_edits.sql`), the check only updates its status.
+- **Training (replaces the old Loy Training Club app):** each boy's tab has a Training card to log runs
+  (Bryson and Bennett), pick a drill from his drill library and tap I did it, and a "How I feel" check-in
+  (energy and soreness 1-5). Saved online in `family.training_log`, so it shows on every phone: a boy sees
+  and logs only his own, Dad and Mom see and log for every boy. Not logged in `family.changes`, no alerts.
+  Dad's tab has the boys' week at a glance and the 8U practice plans and coach drills. The drill and
+  practice text lives in `lib/training-data.mjs`. Set up by `supabase/007_training.sql`.
 - **Custody nights:** the Google Calendar series "Kids with Bryant" / "Kids with Jessalyn"
   alternate every Friday. The app stores one anchor date (`family.custody_pattern`) and
   computes every night from it; tapping a night saves an exception in `family.custody_overrides`.
@@ -40,7 +46,7 @@ plus tests, meets, games and to-dos per person.
 ## Setup
 
 1. Run `supabase/001_family_schema.sql` in the Supabase SQL editor (with real sign-in emails),
-   then `supabase/002_broncos_and_school.sql`, then `supabase/003_mom_login.sql`, then `supabase/004_talk_requests.sql`, then `supabase/005_deliveries.sql`, then `supabase/006_delivery_edits.sql`.
+   then `supabase/002_broncos_and_school.sql`, then `supabase/003_mom_login.sql`, then `supabase/004_talk_requests.sql`, then `supabase/005_deliveries.sql`, then `supabase/006_delivery_edits.sql`, then `supabase/007_training.sql`.
 2. Supabase > Project Settings > Data API > Exposed schemas: add `family`.
 3. Supabase > Authentication > Users > Add user > Create new user, once per person,
    with the emails from step 1 (Mom: Dad's email with +mom) and "Auto Confirm User" ticked.
@@ -52,6 +58,6 @@ plus tests, meets, games and to-dos per person.
 
 ```
 npm install
-npm test        # custody, team and deliveries logic
+npm test        # custody, team, deliveries and training logic
 npm run dev
 ```
