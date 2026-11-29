@@ -64,6 +64,8 @@ Agreed with Bryant on Nov 28:
 
 1. ~~Training moves in~~ (done, live).
 2. **Points and rewards:** built and tested. Bryant ran `008_points.sql` Nov 28 and it checked out on the live database (rewards, privacy rules, custody overrides, each person's view). On his yes it was pushed to the live branch (commit 95385a9). Bryant confirmed on his phone that it shows (9:46 PM). The live site can't be loaded from the cloud session, so going-live checks are his.
+**Paused Nov 28, 9:46 PM:** Bryant is having ChatGPT build a visual redesign and will share it when finished. Look at it before starting chores. It will touch `components/FamilyApp.jsx` and `app/globals.css`, so merge it onto the live branch's latest (training and points) rather than an older copy.
+
 3. **Chores, on Dad's weeks only:** Dad sets each boy's chores and what they're worth. They show only on nights at Dad's. The boy taps Done, Dad taps OK, and the points go in.
 4. **1:1 days:** a boy asks for a day with Dad (400 points). On Dad's week, Dad's OK is enough. On Mom's week, Mom gets an alert and must OK it too. The day shows on the custody calendar for that boy only. `custody_overrides` is for the whole family, so this needs its own per-boy mark. Points come off once both have said yes.
 5. **Retire the old Loy Training Club app** once Bryant has checked the new one.
