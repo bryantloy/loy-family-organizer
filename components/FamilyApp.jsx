@@ -227,11 +227,11 @@ function Home({ session }) {
       {screen==='today'&&(current?<PersonTab person={current} me={me} isParent={isParent} data={data} today={today} onEdit={setEditing} onNight={setNightEdit} reload={changed} reloadOnly={reload} navigate={navigate}/>:<FamilyTab me={me} isParent={isParent} isMom={isMom} seesAll={seesAll} data={data} byId={byId} today={today} onEdit={setEditing} onNight={setNightEdit} reload={changed} reloadOnly={reload} navigate={navigate}/>)}
       {screen==='calendar'&&<CalendarView key={activeTab} data={data} people={visiblePeople} today={today} initialMember={personal?.id} canEdit={seesAll} onNight={setNightEdit} renderItems={itemList}/>}
       {screen==='handoff'&&<>
-        <section className="loy-page-title"><LoyIcon name="bag" size={32}/><div><h1>Handoff &amp; packing</h1><p>Custody schedule and upcoming activities</p></div></section>
+        <section className="loy-page-title"><LoyIcon name="bag" size={32}/><div><h1>Handoff &amp; packing</h1><p>Where we're staying and upcoming activities</p></div></section>
         <CustodyHero data={data} today={today} person/>
         <NightStrip data={data} today={today} isParent={seesAll} onNight={setNightEdit}/>
         <WeeksCard data={data} today={today}/>
-        <section className="card loy-notice"><SectionTitle icon="bag" title="Shared packing lists"/><p className="muted small">Packing templates, shared checklists, parent verification and packing XP are not enabled yet. Custody dates above are live.</p></section>
+        <section className="card loy-notice"><SectionTitle icon="bag" title="Shared packing lists"/><p className="muted small">Packing templates, shared checklists, parent verification and packing XP are not enabled yet. Where we're staying, above, is live.</p></section>
         <section className="card"><SectionTitle icon="calendar" title="Upcoming activities"/>{itemList([...data.items.filter(i=>!i.done),...data.team].filter(i=>i.due_on>=today&&i.due_on<=addDays(today,14)&&(!personal||(i.team?i.member_ids.includes(personal.id):i.member_id===personal.id))).sort(byWhen),byId)}</section>
       </>}
       {screen==='rewards'&&<>
@@ -260,7 +260,7 @@ function Home({ session }) {
 function Tonight({ data, today, who }) {
   const t = houseFor(today, data.pattern, data.overrides);
   const next = nextChange(today, data.pattern, data.overrides);
-  if (!t) return <section className="card"><p className="muted">Custody weeks aren't set up yet.</p></section>;
+  if (!t) return <section className="card"><p className="muted">Where we're staying isn't set up yet.</p></section>;
   return (
     <section className={`card tonight h-${t.house}`}>
       <p className="eyebrow">{who ? `${who} tonight` : 'Tonight'}</p>
@@ -312,7 +312,7 @@ function FamilyTab({ me, isParent, isMom, seesAll, data, byId, today, onEdit, on
     <section className="card"><SectionTitle icon="calendar" title="Today's schedule"><button className="link small" onClick={()=>navigate('calendar')}>Calendar ›</button></SectionTitle><ItemList items={current} byId={byId} showWho={seesAll} today={today} onEdit={onEdit} reload={reload} empty="Nothing scheduled today."/>{isParent&&data.deliveriesReady&&data.deliveries.filter(d=>d.expected_on===today&&d.status!=='delivered').length>0&&<QuickTile icon="box" title="Deliveries expected today" detail={`${data.deliveries.filter(d=>d.expected_on===today&&d.status!=='delivered').length} on the way`} onClick={()=>navigate('today',me.id,'loy-deliveries')}/>}</section>
     <Attention data={data} today={today} isParent={isParent} seesAll={seesAll} onRewards={()=>navigate('rewards','family')} onChanges={()=>navigate('today','family','loy-inbox')}/>
     <div id="loy-inbox" className="loy-stack loy-anchor">{seesAll&&<ParentTalkCards asks={data.talkInbox} isMom={isMom} reload={reloadOnly}/>} {isParent&&<RewardInbox requests={data.requests} byId={byId} reload={reloadOnly}/>} {seesAll&&<ChangesCard changes={data.changes} reload={reloadOnly}/>}</div>
-    <div className="loy-overview-grid"><section className="card"><SectionTitle icon="handoff" title="Next handoff"/><QuickTile icon="bag" title="Handoff &amp; packing" detail="View custody and upcoming activities" onClick={()=>navigate('handoff')}/></section><PointsOverview data={data} onClick={()=>navigate('rewards')}/></div>
+    <div className="loy-overview-grid"><section className="card"><SectionTitle icon="handoff" title="Next handoff"/><QuickTile icon="bag" title="Handoff &amp; packing" detail="Where we're staying and upcoming activities" onClick={()=>navigate('handoff')}/></section><PointsOverview data={data} onClick={()=>navigate('rewards')}/></div>
     <section className="card"><SectionTitle icon="calendar" title="Next 7 days"/><ItemList items={upcoming} byId={byId} showWho={seesAll} today={today} onEdit={onEdit} reload={reload} empty="Nothing else due in the next week."/></section>
     <NightStrip data={data} today={today} isParent={seesAll} onNight={onNight}/>
     {isMom&&<WeeksCard data={data} today={today}/>}
@@ -335,7 +335,7 @@ function PersonTab({person,me,isParent,data,today,onEdit,onNight,reload,reloadOn
     <section className="card"><SectionTitle icon="calendar" title="Today's schedule"><button className="link small" onClick={()=>navigate('calendar',person.id)}>Calendar ›</button></SectionTitle><ItemList items={scheduled} byId={{}} today={today} onEdit={onEdit} reload={reload} empty="Nothing scheduled today."/></section>
     <section className="card"><SectionTitle icon="check" title={isDad?'Your list':'Things to work on'}/><ItemList items={open.sort(byWhen)} byId={{}} today={today} onEdit={onEdit} reload={reload} empty="Nothing open. Tap + to add something."/>{done.length>0&&<button className="link small" onClick={()=>setShowDone(v=>!v)}>{showDone?'Hide done':`Show done (${done.length})`}</button>}{showDone&&<ItemList items={done} byId={{}} today={today} onEdit={onEdit} reload={reload}/>}</section>
     <div className="loy-tile-grid">
-      <QuickTile icon="bag" title="Handoff" detail="Custody and upcoming activities" onClick={()=>navigate('handoff',person.id)}/>
+      <QuickTile icon="bag" title="Handoff" detail="Where we're staying and upcoming activities" onClick={()=>navigate('handoff',person.id)}/>
       <QuickTile icon="rewards" title="Rewards" detail={bank?`${bank.available} XP available`:'XP and rewards'} accent onClick={()=>navigate('rewards',person.id)}/>
       <QuickTile icon="training" title="Training / Skill Academy" detail="Workouts, drills and progress" onClick={()=>navigate('today',person.id,'loy-training')}/>
       {person.id===me.id&&me.role==='kid'?<QuickTile icon="talk" title="Want to talk?" detail="Privately ask Dad, Mom or both" accent onClick={()=>navigate('today',person.id,'loy-talk')}/>:isDad?<QuickTile icon="box" title="Deliveries" detail="Private package tracker" onClick={()=>navigate('today',person.id,'loy-deliveries')}/>:<QuickTile icon="calendar" title="Upcoming events" detail="School and sports" onClick={()=>navigate('calendar',person.id)}/>}
@@ -428,7 +428,7 @@ function WeeksCard({ data, today }) {
   const weeks = upcomingWeeks(today, 8, data.pattern, data.overrides);
   return (
     <section className="card">
-      <h2>Custody weeks</h2>
+      <h2>Where we're staying</h2>
       <ul className="weeks">
         {weeks.map((w) => (
           <li key={w.start} className={w.start <= today && today <= w.end ? 'now' : ''}>
