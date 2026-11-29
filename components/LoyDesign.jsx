@@ -53,7 +53,7 @@ export function CalendarView({data,people,today,canEdit,onNight,onEdit,renderIte
  function move(dir){if(mode==='month'){const [y,m]=selected.split('-').map(Number);setSelected(new Date(Date.UTC(y,m-1+dir,1)).toISOString().slice(0,10));}else setSelected(d=>addDays(d,dir*7));}
  const selectedHouse=houseFor(selected,data.pattern,data.overrides);
  const next=nextChange(today,data.pattern,data.overrides);
- return <><section className="loy-page-title"><LoyIcon name="calendar" size={32}/><div><h1>Family calendar</h1><p>Schedules · events · where we're staying</p></div></section>
+ return <><section className="loy-page-title"><LoyIcon name="calendar" size={32}/><div><h1>Family calendar</h1><p>Schedules · events · {canEdit?'where the boys are staying':"where we're staying"}</p></div></section>
  <div className="loy-segments" aria-label="Calendar view">{['month','week','agenda'].map(v=><button key={v} onClick={()=>setMode(v)} aria-pressed={mode===v}>{v[0].toUpperCase()+v.slice(1)}</button>)}</div>
  <div className="loy-filters"><button aria-pressed={filter==='all'} onClick={()=>setFilter('all')}>All</button>{visiblePeople.map(p=><button key={p.id} style={{'--person':p.color}} aria-pressed={filter===p.id} onClick={()=>setFilter(p.id)}>{p.name}</button>)}</div>
  <section className="card loy-calendar"><div className="row-between"><button onClick={()=>move(-1)} aria-label="Previous period">‹</button><h2>{mode==='month'?fmt(month,{month:'long',year:'numeric'}):`${fmt(week,{month:'short',day:'numeric'})} – ${fmt(addDays(week,6),{month:'short',day:'numeric'})}`}</h2><button onClick={()=>move(1)} aria-label="Next period">›</button></div>

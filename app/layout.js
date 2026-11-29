@@ -4,7 +4,7 @@ import ServiceWorker from '@/components/ServiceWorker';
 
 export const metadata = {
   title: 'Loy Family',
-  description: 'Where we\'re staying, school and sports for the Loy family.',
+  description: 'Nights, school and sports for the Loy family.',
   robots: { index: false, follow: false },
   appleWebApp: { capable: true, title: 'Loy Family', statusBarStyle: 'black-translucent' },
   icons: { icon: '/icon-192.png', apple: '/apple-touch-icon.png' },
