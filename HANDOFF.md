@@ -1,0 +1,87 @@
+# Loy Family Organizer: handoff
+
+Last updated: Sat Nov 28, 2026, 9:30 PM CT. Kept current as work lands, so a new chat can pick up from here.
+
+## What it is
+
+A private phone app for Bryant, Bryson (14), Bennett (13), Brooks (7) and the boys' mom. It shows whose house each night is, each person's tests, games and to-dos, the Broncos flag football schedule, training, and points the boys spend on rewards.
+
+- **Live:** https://loy-family-organizer-loti.vercel.app
+- **Code:** GitHub `bryantloy/loy-family-organizer`
+- **Hosting:** Vercel, Bryant's personal team ("Bryant's personal stuff"), project `loti`. The Vercel connector can't see this team. An empty duplicate project in the work Vercel team still needs deleting by hand.
+- **Database:** Supabase project `bryants-fun-projects` (id `akekyogbydbxbjaiqjws`), schema `family`. This project is shared with the Loy Travel app (`public` schema) and the Broncos app (`football` schema). The organizer never changes those.
+- **Stack:** Next.js 15 app (one client page), supabase-js, Supabase row-level security for all privacy, one Supabase Edge Function (`family-notify`) for phone alerts.
+
+## How changes go live
+
+- **Live branch:** Vercel deploys production from `claude/project-thread-q6xb9p`. Each chat session works on its own `claude/...` branch, and going live means fast-forwarding the live branch to it, only after Bryant says yes.
+- **SQL:** every database change is one file in `supabase/`, numbered in order. Bryant runs it himself in Supabase's SQL editor, so it goes to him as one copy-paste block in the chat (he's on Android and can't easily open repo files). Copies also go in the project's `family-organizer/` folder. Every file is additive and safe to run twice. The app skips a feature whose SQL hasn't been run yet, so the order is: Bryant runs the SQL, then the app goes live.
+- **Checks:** `npm test` (logic tests) and `npx next build`. Privacy rules are tested on a throwaway local Postgres with a stub `auth` schema, signing in as each family member.
+
+## Sign-in and roles
+
+- **Sign-in:** tap your name, then type a password (Brooks uses a 6-digit PIN). Login emails are the env var `NEXT_PUBLIC_LOGIN_BASE` (Dad's) and its `+bryson`, `+bennett`, `+brooks`, `+mom` versions, so nobody types an email.
+- **Vercel env vars:** `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_KEY` (publishable key), `NEXT_PUBLIC_LOGIN_BASE`.
+- **Roles** (`family.members.role`): `parent` = Dad, `coparent` = Mom, `kid` = each boy. Helpers: `family.my_member_id()`, `family.is_parent()`, `family.is_coparent()`, `family.member_role(id)`. The Supabase sign-in pool is shared with the other apps, so access is always by the family members list, never just "signed in".
+- **The rule Bryant set:** "kids only see their own and I see all". Mom sees the Family tab and every boy's tab, but not Dad's own list.
+
+## Live features
+
+| Feature | Who sees it | SQL file |
+|---|---|---|
+| Custody nights and weeks | Everyone. Dad and Mom can change a night | `001_family_schema.sql` |
+| Lists (tests, games, to-dos) | A boy sees his own. Dad sees all. Mom sees the boys' | `001`, `003` |
+| Broncos schedule | Brooks and Dad | `002_broncos_and_school.sql` |
+| Mom's login and change alerts | Dad and Mom | `003_mom_login.sql` |
+| "Want to talk?" button | Each boy, and the parent(s) he picks | `004_talk_requests.sql` |
+| Deliveries | Dad only | `005_deliveries.sql`, `006_delivery_edits.sql` |
+| Training | A boy sees his own. Dad and Mom see all three | `007_training.sql` |
+| Points and rewards | A boy sees his own. Dad and Mom see all three. Only Dad approves | `008_points.sql` (being built) |
+
+- **Custody nights:** the Google Calendar series "Kids with Bryant" and "Kids with Jessalyn" alternate weekly, with handoff on Friday. Stored as one anchor date (`family.custody_pattern`: Fri Nov 13, 2026 = Dad) plus exceptions in `family.custody_overrides` (tap a night to change it). `family.house_on(date)` gives the same answer in SQL.
+- **Lists:** `family.items` holds tests, quizzes, projects, homework, meets, games, practices, events, appointments and to-dos per person. Quick add is the + button.
+- **Broncos:** read live from the Broncos app's `football.team_events` through `family.team_events()`, for teams in `family.team_links` (Brooks plays, Dad coaches the OB Broncos 8U). Edit the schedule in the Broncos app.
+- **School:** the first ParentSquare items were added by hand. Automatic Gmail reading isn't built yet. ParentSquare emails arrive in Bryant's Gmail, and he hasn't made a Gmail filter yet.
+- **Mom and alerts:** when Dad or Mom changes a boy's item or a night, a trigger logs it in `family.changes`. The other parent sees a "New from ..." card and gets a phone alert if they tapped "Turn on alerts". The `family-notify` Edge Function sends the alerts (deploy with JWT verification off). Dad's alerts are on. Mom's phone isn't set up yet, and no test alert has been sent to her.
+- **"Want to talk?":** a private card on each boy's tab. He asks Dad, Mom or both, with an optional topic and note. The alert says only "<name> would like to talk", and the ask is deleted after "We talked" or "Never mind". It's reached only through the `talk_*` functions. Live since Nov 28. No boy has tried it yet.
+- **Deliveries (Dad's tab only):** packages on the way, from his Shop app orders and shipping mail. He can tap a package to edit it, and the check then only updates its status. There's no Amazon connector, so he edits Amazon packages by hand. No tracking numbers or links are stored.
+- **Deliveries routine:** "Deliveries check" runs daily at 7:43 AM, 12:43 PM and 5:43 PM CT. It reads Shop orders and his main Gmail's shipping mail and writes through `family.save_delivery(...)`, which only the service role can call. It posts only when there's a problem. His second "junk" Gmail isn't connected: he was given steps to forward its shipping mail to his main Gmail, and it isn't confirmed done.
+- **Training (live Nov 28):** replaces the old Loy Training Club app (`bryantloy/Loy-family-training`), which saved only on one phone.
+  - Each boy's tab: Bryson and Bennett log runs (miles, minutes, effort). Every boy picks a drill from his library and taps "I did it", and can fill in a "How I feel" check-in (energy and soreness 1-5). Badges.
+  - Dad's tab: each boy's week at a glance, plus the 8U practice plans (Fundamentals or Agility, 60 minutes) and 16 coach drills.
+  - The drill and practice text is in `lib/training-data.mjs`, copied word for word from the old app. Rows are saved in `family.training_log`.
+  - Training isn't logged in `family.changes` and sends no alerts.
+  - The old app's own logs were not imported. Bryant can send its Export JSON backup if he wants them.
+- **Points and rewards (built, not live yet):**
+  - Points are worked out by the database (`family.my_points()`), never typed in: up to 2 drills a day x 20, 1 run a day x 30, plus Dad's bonuses (`family.point_bonuses`, and a minus number takes points back).
+  - Rewards (`family.rewards`) and their starting prices: pick dinner 80, pick movie night 120, pick the Saturday activity 200. Dad can change prices in the app.
+  - A boy asks for a reward on one of Dad's nights in the next 5 weeks (a Saturday for the Saturday activity). The points are held while it waits. Dad says Yes or No on the Family tab. Yes puts it on the boy's list for that day.
+  - Reward items don't alert Mom, since they're on Dad's nights. There's no phone alert to Dad for a new ask yet: he sees it on the Family tab.
+
+## Build order (what's left)
+
+Agreed with Bryant on Nov 28:
+
+1. ~~Training moves in~~ (done, live).
+2. **Points and rewards:** built and tested. Next: Bryant runs `008_points.sql`, then it goes live on his yes.
+3. **Chores, on Dad's weeks only:** Dad sets each boy's chores and what they're worth. They show only on nights at Dad's. The boy taps Done, Dad taps OK, and the points go in.
+4. **1:1 days:** a boy asks for a day with Dad (400 points). On Dad's week, Dad's OK is enough. On Mom's week, Mom gets an alert and must OK it too. The day shows on the custody calendar for that boy only. `custody_overrides` is for the whole family, so this needs its own per-boy mark. Points come off once both have said yes.
+5. **Retire the old Loy Training Club app** once Bryant has checked the new one.
+
+Ideas for later: a handoff checklist (what each boy packs on switch day), a phone alert to Dad for reward asks, letting Mom give bonus points, automatic school email reading.
+
+## Open items
+
+- Mom's phone alerts aren't set up or tested.
+- The first real test of "Want to talk?" will be a boy tapping it.
+- The empty duplicate Vercel project in the work team is still to be deleted (Bryant will do it).
+- Forwarding from the junk Gmail isn't confirmed.
+- Work email and calendar were tabled for good (work uses its own Claude).
+
+## Repo map
+
+- `components/FamilyApp.jsx`: sign-in, data loading, tabs, lists, nights.
+- `components/Talk.jsx`, `Deliveries.jsx`, `Training.jsx`, `Points.jsx`: one file per feature.
+- `lib/*.mjs`: logic with tests (`custody`, `team`, `deliveries`, `training`, `points`, `dates`, `alerts`).
+- `supabase/001...008_*.sql`: the database, in order. `supabase/functions/family-notify/`: phone alerts.
+- `README.md`: the setup steps.

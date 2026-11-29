@@ -190,3 +190,8 @@ button.drill { width: 100%; display: flex; gap: 12px; align-items: center; text-
 .coach-drill { width: 100%; }
 .coach-drill summary { cursor: pointer; }
 .coach-drill p { margin: 6px 0 0; }
+
+/* Points */
+.points-big { font-size: 2.2rem; font-weight: 800; margin: 2px 0 0; color: var(--c, var(--text)); }
+.points-big .small { font-size: 0.85rem; font-weight: 400; }
+.points .eyebrow { margin: 10px 0 0; }

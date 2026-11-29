@@ -8,6 +8,7 @@ import { pushSupported, currentSubscription, turnOnAlerts, dropAlerts, pingOther
 import { KidTalkCard, ParentTalkCards } from '@/components/Talk.jsx';
 import { DeliveriesCard } from '@/components/Deliveries.jsx';
 import { TrainingCard, TrainingSummary, PracticeCard } from '@/components/Training.jsx';
+import { PointsCard, RewardInbox, PointsAdmin } from '@/components/Points.jsx';
 
 const KINDS = [
   ['test', 'Test'],
@@ -113,12 +114,12 @@ function SignIn() {
 }
 
 function useFamilyData(enabled) {
-  const [state, setState] = useState({ loading: true, error: '', members: [], pattern: null, overrides: new Map(), items: [], team: [], teamReady: false, changes: [], talkInbox: [], talkMine: null, deliveries: [], deliveriesReady: false, training: [], trainingReady: false });
+  const [state, setState] = useState({ loading: true, error: '', members: [], pattern: null, overrides: new Map(), items: [], team: [], teamReady: false, changes: [], talkInbox: [], talkMine: null, deliveries: [], deliveriesReady: false, training: [], trainingReady: false, banks: [], rewards: [], requests: [], bonuses: [], pointsReady: false });
 
   const load = useCallback(async () => {
     if (!enabled) return;
     const since = addDays(todayISO(), -60);
-    const [m, p, o, i, t, c, ti, tm, dl, tr] = await Promise.all([
+    const [m, p, o, i, t, c, ti, tm, dl, tr, pb, rw, rq, bo] = await Promise.all([
       supabase.from('members').select('*').order('sort'),
       supabase.from('custody_pattern').select('*').maybeSingle(),
       supabase.from('custody_overrides').select('*'),
@@ -139,6 +140,12 @@ function useFamilyData(enabled) {
       // Training (runs, drills, check-ins): a boy gets his own, Dad and Mom
       // every boy's. Skipped until the slice 6 SQL is run.
       supabase.from('training_log').select('*').gte('on_date', addDays(todayISO(), -120)).order('on_date', { ascending: false }).limit(1000),
+      // Points and rewards: a boy gets his own bank and asks, Dad and Mom
+      // every boy's. Skipped until the slice 7 SQL is run.
+      supabase.rpc('my_points'),
+      supabase.from('rewards').select('*').eq('active', true).order('sort'),
+      supabase.from('reward_requests').select('*').order('created_at', { ascending: false }).limit(100),
+      supabase.from('point_bonuses').select('*').order('created_at', { ascending: false }).limit(50),
     ]);
     const err = m.error || p.error || o.error || i.error;
     setState({
@@ -157,6 +164,11 @@ function useFamilyData(enabled) {
       deliveriesReady: !dl.error,
       training: tr.error ? [] : tr.data || [],
       trainingReady: !tr.error,
+      banks: pb.error ? [] : pb.data || [],
+      rewards: rw.error ? [] : rw.data || [],
+      requests: rq.error ? [] : rq.data || [],
+      bonuses: bo.error ? [] : bo.data || [],
+      pointsReady: !pb.error && !rw.error,
     });
   }, [enabled]);
 
@@ -293,6 +305,7 @@ function FamilyTab({ me, isParent, isMom, seesAll, data, byId, today, onEdit, on
   return (
     <>
       {seesAll && <ParentTalkCards asks={data.talkInbox} isMom={isMom} reload={reloadOnly} />}
+      {isParent && <RewardInbox requests={data.requests} byId={byId} reload={reloadOnly} />}
       {seesAll && <ChangesCard changes={data.changes} reload={reloadOnly} />}
       <Tonight data={data} today={today} />
       <NightStrip data={data} today={today} isParent={seesAll} onNight={onNight} />
@@ -317,7 +330,9 @@ function PersonTab({ person, me, isParent, data, today, onEdit, onNight, reload,
       {person.id === me.id && me.role === 'kid' && <KidTalkCard me={me} ask={data.talkMine} reload={reloadOnly} />}
       {isDad ? <WeeksCard data={data} today={today} /> : <Tonight data={data} today={today} who={person.name} />}
       <TeamCard entries={data.team.filter((e) => e.member_ids.includes(person.id))} today={today} showSetup={isParent && isDad && !data.teamReady} />
+      {person.role === 'kid' && data.pointsReady && <PointsCard person={person} isMe={person.id === me.id} bank={data.banks.find((b) => b.member_id === person.id)} rewards={data.rewards} requests={data.requests} bonuses={data.bonuses} data={data} today={today} reload={reloadOnly} />}
       {person.role === 'kid' && <TrainingCard person={person} rows={data.training} ready={data.trainingReady} today={today} isMe={person.id === me.id} reload={reloadOnly} />}
+      {isParent && isDad && person.id === me.id && <PointsAdmin kids={data.members.filter((m) => m.role === 'kid')} banks={data.banks} rewards={data.rewards} ready={data.pointsReady} reload={reloadOnly} color={person.color} />}
       {isParent && isDad && person.id === me.id && <PracticeCard color={person.color} />}
       {isParent && isDad && person.id === me.id && <TrainingSummary kids={data.members.filter((m) => m.role === 'kid')} rows={data.training} ready={data.trainingReady} today={today} />}
       {isParent && isDad && person.id === me.id && <DeliveriesCard rows={data.deliveries} ready={data.deliveriesReady} today={today} reload={reloadOnly} />}
