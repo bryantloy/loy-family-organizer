@@ -9,6 +9,7 @@ import { KidTalkCard, ParentTalkCards } from '@/components/Talk.jsx';
 import { DeliveriesCard } from '@/components/Deliveries.jsx';
 import { TrainingCard, TrainingSummary, PracticeCard } from '@/components/Training.jsx';
 import { PointsCard, RewardInbox, PointsAdmin } from '@/components/Points.jsx';
+import { PackingCard, packingWaiting, packingLine } from '@/components/Packing.jsx';
 import { LoyIcon, LoyBrand, BottomNav, SectionTitle, CustodyHero, PersonHeader, QuickTile, PointsOverview, Attention, CalendarView } from '@/components/LoyDesign.jsx';
 
 const KINDS = [
@@ -115,12 +116,12 @@ function SignIn() {
 }
 
 function useFamilyData(enabled) {
-  const [state, setState] = useState({ loading: true, error: '', members: [], pattern: null, overrides: new Map(), items: [], team: [], teamReady: false, changes: [], talkInbox: [], talkMine: null, deliveries: [], deliveriesReady: false, training: [], trainingReady: false, banks: [], rewards: [], requests: [], bonuses: [], pointsReady: false });
+  const [state, setState] = useState({ loading: true, error: '', members: [], pattern: null, overrides: new Map(), items: [], team: [], teamReady: false, changes: [], talkInbox: [], talkMine: null, deliveries: [], deliveriesReady: false, training: [], trainingReady: false, banks: [], rewards: [], requests: [], bonuses: [], pointsReady: false, packItems: [], packChecks: [], packingReady: false });
 
   const load = useCallback(async () => {
     if (!enabled) return;
     const since = addDays(todayISO(), -60);
-    const [m, p, o, i, t, c, ti, tm, dl, tr, pb, rw, rq, bo] = await Promise.all([
+    const [m, p, o, i, t, c, ti, tm, dl, tr, pb, rw, rq, bo, pi, pc] = await Promise.all([
       supabase.from('members').select('*').order('sort'),
       supabase.from('custody_pattern').select('*').maybeSingle(),
       supabase.from('custody_overrides').select('*'),
@@ -147,6 +148,10 @@ function useFamilyData(enabled) {
       supabase.from('rewards').select('*').eq('active', true).order('sort'),
       supabase.from('reward_requests').select('*').order('created_at', { ascending: false }).limit(100),
       supabase.from('point_bonuses').select('*').order('created_at', { ascending: false }).limit(50),
+      // Switch-day packing lists: a boy gets his own, Dad and Mom every boy's.
+      // Skipped until the slice 8 SQL is run.
+      supabase.from('packing_items').select('*').eq('active', true).order('sort'),
+      supabase.from('packing_checks').select('*').gte('switch_on', addDays(todayISO(), -14)),
     ]);
     const err = m.error || p.error || o.error || i.error;
     setState({
@@ -170,6 +175,9 @@ function useFamilyData(enabled) {
       requests: rq.error ? [] : rq.data || [],
       bonuses: bo.error ? [] : bo.data || [],
       pointsReady: !pb.error && !rw.error,
+      packItems: pi.error ? [] : pi.data || [],
+      packChecks: pc.error ? [] : pc.data || [],
+      packingReady: !pi.error && !pc.error,
     });
   }, [enabled]);
 
@@ -235,7 +243,7 @@ function Home({ session }) {
         <CustodyHero data={data} today={today} person/>
         <NightStrip data={data} today={today} isParent={seesAll} onNight={setNightEdit}/>
         <WeeksCard data={data} today={today} title={stayLabel(me)}/>
-        <section className="card loy-notice"><SectionTitle icon="bag" title="Shared packing lists"/><p className="muted small">Packing templates, shared checklists, parent verification and packing XP are not enabled yet. {stayLabel(me)}, above, is live.</p></section>
+        {data.packingReady?visiblePeople.filter(p=>p.role==='kid'&&(!personal||personal.role==='parent'||personal.id===p.id)).map(p=><PackingCard key={p.id} person={p} me={me} data={data} today={today} reload={reload}/>):<section className="card loy-notice"><SectionTitle icon="bag" title="Packing lists"/><p className="muted small">Packing lists show here once they're set up.</p></section>}
         <section className="card"><SectionTitle icon="calendar" title="Upcoming activities"/>{itemList([...data.items.filter(i=>!i.done),...data.team].filter(i=>i.due_on>=today&&i.due_on<=addDays(today,14)&&(!personal||(i.team?i.member_ids.includes(personal.id):i.member_id===personal.id))).sort(byWhen),byId)}</section>
       </>}
       {screen==='rewards'&&<>
@@ -314,7 +322,7 @@ function FamilyTab({ me, isParent, isMom, seesAll, data, byId, today, onEdit, on
   return <>
     <CustodyHero data={data} today={today} name={isParent?'Dad':isMom?'Mom':me.name}/>
     <section className="card"><SectionTitle icon="calendar" title="Today's schedule"><button className="link small" onClick={()=>navigate('calendar')}>Calendar ›</button></SectionTitle><ItemList items={current} byId={byId} showWho={seesAll} today={today} onEdit={onEdit} reload={reload} empty="Nothing scheduled today."/>{isParent&&data.deliveriesReady&&data.deliveries.filter(d=>d.expected_on===today&&d.status!=='delivered').length>0&&<QuickTile icon="box" title="Deliveries expected today" detail={`${data.deliveries.filter(d=>d.expected_on===today&&d.status!=='delivered').length} on the way`} onClick={()=>navigate('today',me.id,'loy-deliveries')}/>}</section>
-    <Attention data={data} today={today} isParent={isParent} seesAll={seesAll} onRewards={()=>navigate('rewards','family')} onChanges={()=>navigate('today','family','loy-inbox')}/>
+    <Attention data={data} today={today} isParent={isParent} seesAll={seesAll} packing={seesAll?packingWaiting(data,today):0} onPacking={()=>navigate('handoff','family')} onRewards={()=>navigate('rewards','family')} onChanges={()=>navigate('today','family','loy-inbox')}/>
     <div id="loy-inbox" className="loy-stack loy-anchor">{seesAll&&<ParentTalkCards asks={data.talkInbox} isMom={isMom} reload={reloadOnly}/>} {isParent&&<RewardInbox requests={data.requests} byId={byId} reload={reloadOnly}/>} {seesAll&&<ChangesCard changes={data.changes} reload={reloadOnly}/>}</div>
     <div className="loy-overview-grid"><section className="card"><SectionTitle icon="handoff" title="Next handoff"/><QuickTile icon="bag" title="Handoff &amp; packing" detail={`${stayLabel(me)} and upcoming activities`} onClick={()=>navigate('handoff')}/></section><PointsOverview data={data} onClick={()=>navigate('rewards')}/></div>
     <section className="card"><SectionTitle icon="calendar" title="Next 7 days"/><ItemList items={upcoming} byId={byId} showWho={seesAll} today={today} onEdit={onEdit} reload={reload} empty="Nothing else due in the next week."/></section>
@@ -339,7 +347,7 @@ function PersonTab({person,me,isParent,data,today,onEdit,onNight,reload,reloadOn
     <section className="card"><SectionTitle icon="calendar" title="Today's schedule"><button className="link small" onClick={()=>navigate('calendar',person.id)}>Calendar ›</button></SectionTitle><ItemList items={scheduled} byId={{}} today={today} onEdit={onEdit} reload={reload} empty="Nothing scheduled today."/></section>
     <section className="card"><SectionTitle icon="check" title={isDad?'Your list':'Things to work on'}/><ItemList items={open.sort(byWhen)} byId={{}} today={today} onEdit={onEdit} reload={reload} empty="Nothing open. Tap + to add something."/>{done.length>0&&<button className="link small" onClick={()=>setShowDone(v=>!v)}>{showDone?'Hide done':`Show done (${done.length})`}</button>}{showDone&&<ItemList items={done} byId={{}} today={today} onEdit={onEdit} reload={reload}/>}</section>
     <div className="loy-tile-grid">
-      <QuickTile icon="bag" title="Handoff" detail={`${stayLabel(me)} and upcoming activities`} onClick={()=>navigate('handoff',person.id)}/>
+      <QuickTile icon="bag" title="Handoff" detail={(!isDad&&packingLine(person,data,today))||`${stayLabel(me)} and upcoming activities`} onClick={()=>navigate('handoff',person.id)}/>
       <QuickTile icon="rewards" title="Rewards" detail={bank?`${bank.available} XP available`:'XP and rewards'} accent onClick={()=>navigate('rewards',person.id)}/>
       <QuickTile icon="training" title="Training / Skill Academy" detail="Workouts, drills and progress" onClick={()=>navigate('today',person.id,'loy-training')}/>
       {person.id===me.id&&me.role==='kid'?<QuickTile icon="talk" title="Want to talk?" detail="Privately ask Dad, Mom or both" accent onClick={()=>navigate('today',person.id,'loy-talk')}/>:isDad?<QuickTile icon="box" title="Deliveries" detail="Private package tracker" onClick={()=>navigate('today',person.id,'loy-deliveries')}/>:<QuickTile icon="calendar" title="Upcoming events" detail="School and sports" onClick={()=>navigate('calendar',person.id)}/>}

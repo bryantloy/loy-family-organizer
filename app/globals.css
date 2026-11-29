@@ -195,3 +195,23 @@ button.drill { width: 100%; display: flex; gap: 12px; align-items: center; text-
 .points-big { font-size: 2.2rem; font-weight: 800; margin: 2px 0 0; color: var(--c, var(--text)); }
 .points-big .small { font-size: 0.85rem; font-weight: 400; }
 .points .eyebrow { margin: 10px 0 0; }
+
+/* Switch-day packing lists */
+.card.packing { border-left: 4px solid var(--c, var(--accent)); }
+.pack-progress { height: 8px; border-radius: 999px; background: var(--bg); overflow: hidden; }
+.pack-progress span { display: block; height: 100%; background: #60d59a; border-radius: 999px; transition: width .2s; }
+.pack-box { width: 34px; height: 34px; flex-shrink: 0; padding: 0; border-radius: 9px; font-size: 1.05rem; font-weight: 800; display: grid; place-items: center; }
+.pack-box.packed { background: #1d4b37; border-color: #60d59a; color: #9ff0c4; }
+.pack-box.verified { background: #43321e; border-color: #ffb74d; }
+.pack-tiles { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+.pack-tile { position: relative; display: grid; justify-items: center; gap: 6px; padding: 16px 6px; border-radius: 16px; font-weight: 700; font-size: 1.05rem; text-align: center; }
+.pack-tile .pack-emoji { font-size: 3rem; line-height: 1; }
+.pack-tile .pack-name { overflow-wrap: anywhere; }
+.pack-tile.packed { background: #1d4b37; border: 2px solid #60d59a; }
+.pack-tile.verified { background: #43321e; border: 2px solid #ffb74d; }
+.pack-tile .pack-mark { position: absolute; top: 6px; right: 9px; font-size: 1.4rem; }
+.pack-tile:disabled { opacity: 1; }
+.packing.simple h2 { font-size: 1.3rem; }
+.pack-done { font-weight: 800; color: #ffb74d; font-size: 1.1rem; }
+.packing.simple .pack-done { font-size: 1.6rem; text-align: center; }
+.pack-add { display: grid; grid-template-columns: 76px 1fr; gap: 10px; }
