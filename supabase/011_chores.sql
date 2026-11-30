@@ -225,7 +225,7 @@ from (values
   ('Unload the dishwasher',             '🥣', null,                                  10, '{0,1,2,3,4,5,6}', 'morning',   '{bryson,bennett}',        'rotate', 0, false, 2),
   ('Bring the trash cans in',           '🏠', 'Back from the curb after pickup',      10, '{2,5}',           'afternoon', '{bryson,bennett}',        'rotate', 1, false, 3),
   ('Chlorine in the pool',              '🏊', null,                                  10, '{3,6}',           'afternoon', '{bryson,bennett}',        'rotate', 0, false, 4),
-  ('Let the dogs out',                  '🐕', 'If you get home before Dad. Clean up any messes', 10, '{1,2,3,4,5}', 'afternoon', '{bryson,bennett}',  'rotate', 0, false, 5),
+  ('Let the dogs out',                  '🐕', 'If you get home before Dad. Clean up any messes', 10, '{1,2,3,4,5}', 'afternoon', '{bryson,bennett}',  'rotate', 1, false, 5),
   ('Feed the dogs',                     '🦴', 'Two scoops of food, and fill the water bowl', 10, '{0,1,2,3,4,5,6}', 'evening', '{bryson,bennett,brooks}', 'rotate', 0, false, 6),
   ('Set the table for dinner',          '🍽️', null,                                  10, '{0,1,2,3,4,5,6}', 'evening',   '{bryson,bennett,brooks}', 'rotate', 0, false, 7),
   ('Clear the table after dinner',      '🧽', null,                                  10, '{0,1,2,3,4,5,6}', 'evening',   '{bryson,bennett,brooks}', 'rotate', 1, false, 8),
@@ -234,7 +234,7 @@ from (values
   ('Pack lunch and backpack',           '🎒', 'Ready for tomorrow',                  10, '{0,1,2,3,4}',     'evening',   '{bryson,bennett,brooks}', 'each',   0, false, 11),
   ('Lay out tomorrow''s clothes',       '👕', null,                                   5, '{0,1,2,3,4}',     'evening',   '{bryson,bennett,brooks}', 'each',   0, false, 12),
   ('Clothes in the basket, not the floor', '🧺', null,                                5, '{0,1,2,3,4,5,6}', 'evening',   '{bryson,bennett,brooks}', 'each',   0, false, 13),
-  ('Take out the kitchen trash',        '🚮', 'When it''s full',                     10, '{0,1,2,3,4,5,6}', 'anytime',   '{bryson,bennett}',        'rotate', 0, true,  14),
+  ('Take out the kitchen trash',        '🚮', 'When it''s full',                     10, '{0,1,2,3,4,5,6}', 'anytime',   '{bryson,bennett}',        'rotate', 1, true,  14),
   ('Put away your clean laundry',       '👖', null,                                  10, '{0,1,2,3,4,5,6}', 'anytime',   '{bryson,bennett,brooks}', 'each',   0, true,  15),
   ('Help put away groceries',           '🛒', null,                                   5, '{0,1,2,3,4,5,6}', 'anytime',   '{bryson,bennett,brooks}', 'each',   0, true,  16)
 ) as v (name, emoji, note, xp, days, part, who, mode, turn_offset, as_needed, sort)
