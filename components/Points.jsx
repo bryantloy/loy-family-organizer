@@ -35,7 +35,7 @@ export function PointsCard({ person, isMe, bank, rewards, requests, bonuses, dat
         {b.this_week > 0 && <span className="muted small">+{b.this_week} this week</span>}
       </div>
       <p className="points-big">{b.available}<span className="small muted"> to spend{b.held ? ` · ${b.held} waiting on Dad` : ''}</span></p>
-      <p className="muted small">Training is 20 each (two a day), a run is 30 (one a day).</p>
+      <p className="muted small">Training is 20 each (two a day), a run is 30 (one a day). Chores and packing earn XP too.</p>
       <ul className="train-list">
         {rewards.map((r) => {
           const short = shortBy(b, r);

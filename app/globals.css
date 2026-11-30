@@ -232,3 +232,12 @@ button.drill { width: 100%; display: flex; gap: 12px; align-items: center; text-
 .plan-run.done .plan-check { background: var(--c, var(--accent)); color: #fff; font-weight: 800; }
 .plan-run.done .title { color: var(--muted); }
 .plan-run.today { outline: 2px solid var(--c, var(--accent)); }
+
+/* Chores (011_chores.sql) */
+.chores .eyebrow { margin: 8px 0 0; }
+.chores .train-list li > .small.muted { flex-shrink: 0; }
+.link-row { background: none; border: 0; padding: 0; text-align: left; color: inherit; flex: 1; min-width: 0; }
+label.check { display: flex; align-items: center; gap: 10px; font-weight: 500; }
+label.check input { width: 20px; height: 20px; flex-shrink: 0; accent-color: #60d59a; }
+.xp-input { width: 72px; }
+.chores.simple .pack-done { font-size: 1.6rem; text-align: center; }

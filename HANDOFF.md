@@ -1,6 +1,6 @@
 # Loy Family Organizer: handoff
 
-Last updated: Mon Nov 30, 2026, 4:00 PM CT. Kept current as work lands, so a new chat can pick up from here.
+Last updated: Mon Nov 30, 2026, 5:00 PM CT. Kept current as work lands, so a new chat can pick up from here.
 
 ## What it is
 
@@ -40,6 +40,7 @@ A private phone app for Bryant, Bryson (14), Bennett (13), Brooks (7) and the bo
 | New look (dark theme, bottom tabs, calendar) | Everyone | none (live Nov 28) |
 | Switch-day packing lists (live Nov 29) | A boy sees his own. Dad and Mom see all three and edit | `009_packing.sql` (run Nov 29), `010_packing_lists_v2.sql` (run Nov 29) |
 | Training rename, drill how-tos, Bennett's half plan (live Nov 30) | Plan on Bennett's tab: Bennett, Dad, Mom | none |
+| Chores (built Nov 30, preview only, not live) | A boy sees his own. Dad and Mom see all. Dad sets the list and OKs | `011_chores.sql` (not run yet) |
 
 - **Wording rule (Bryant, Nov 28):** the app never says "custody" on screen, since the boys see it. The boys see "Where we're staying"; Dad and Mom see "Where the boys are staying" (`stayLabel()` in `FamilyApp.jsx`), or "house". Code and database names (`custody_pattern`, `custody.mjs`) stay as they are. Pushed live Nov 28, 11:05 PM CT (commit 5b6fe5b) on his yes.
 - **Custody nights:** the Google Calendar series "Kids with Bryant" and "Kids with Jessalyn" alternate weekly, with handoff on Friday. Stored as one anchor date (`family.custody_pattern`: Fri Nov 13, 2026 = Dad) plus exceptions in `family.custody_overrides` (tap a night to change it). `family.house_on(date)` gives the same answer in SQL.
@@ -89,6 +90,15 @@ A private phone app for Bryant, Bryson (14), Bennett (13), Brooks (7) and the bo
   - Checked on the live database after Bryant ran 009 (Nov 29): 11, 13 and 9 items for Bryson, Bennett and Brooks (Brooks's 9th is the Dec 4 one-off), new functions and `my_points` packing column present, RLS on both tables.
   - Tested Nov 29 on a throwaway local Postgres (all slices 001-009, run twice): each boy sees only his own list, can't tick a brother's, can't tick a non-switch day or another switch's one-off, can't verify or write tables directly; Mom and Dad verify and edit; XP counts once; reward asks still work with the new `my_points`.
 
+- **Chores (built Nov 30 on `claude/project-thread-pqcpei`; NOT live; `011_chores.sql` not run yet):**
+  - Bryant's ask (Nov 30): simple chores for the boys, his weeks only for now, "but build so if their mom wants the same lists I can add for her later". His list: clothes in the basket, pack lunch and backpack every school night, deodorant (older two only), lay out the next day's clothes, put away laundry, take out trash, pool chlorine, help put away groceries, set the table, clear the table, dishes in the dishwasher, unload the dishwasher, trash cans to the curb Mon or Thu night, cans in Tue or Fri afternoon. Then added: feed the dogs (two scoops of food and the water bowl), any of the 3; let the dogs out and clean up any messes, older two, when they get home before him. Yard work and cooking: left out for now, ideas for later.
+  - Tables `family.chores` (name, emoji, note, xp, days 0=Sun..6, part morning/afternoon/evening/anytime, member_ids, mode each/rotate, turn_offset, as_needed, houses, active, sort) and `family.chore_checks` (one row per chore, boy, day; xp filled in at OK). Functions `chore_turn`, `chore_house`, `chore_due`, `chore_done(chore, member, date, done)`, `chore_ok(ids[])`. `my_points()` gained a `chores` column (dropped and recreated).
+  - Rules: a chore shows on a day when that day's house is in its `houses` (default `{dad}`): a morning chore goes by where they slept the night before, any other by where they sleep that night. "rotate" chores go one boy per day in the listed order, counted from Mon Nov 30, 2026 plus `turn_offset`. A boy ticks today or yesterday; ticking makes it "waiting for OK" and he can take it back until OK'd. Dad can tick or OK any chore from the last week; his tick is OK'd at once. Mom can do the same only on days at her house (only matters once a chore has "Mom's house too"). Only Dad edits the list (RLS). XP is set at OK time, so changing a chore's XP later doesn't change past XP. "If needed" chores never count against the day's total.
+  - Seeded list (Claude's choices on who and when, all Dad's house only): Deodorant (Bryson, Bennett, morning, 5); Unload dishwasher (Bryson/Bennett take turns, morning, 10); Cans back in (Bryson/Bennett turns, Tue and Fri after school, same boy who took them out, 10); Pool chlorine (Bryson/Bennett turns, Wed and Sat after school, 10); Let the dogs out (Bryson/Bennett turns, Mon-Fri after school, 10); Feed the dogs (all three take turns, evening, 10); Set table, Clear table, Dishes in dishwasher (all three, one job each per night, 10 each); Cans to the curb (Bryson/Bennett turns, Mon and Thu evening, 10); Pack lunch and backpack (each, school nights, 10); Lay out tomorrow's clothes (each, school nights, 5); Clothes in the basket (each, every evening, 5); Kitchen trash (Bryson/Bennett turns, if needed, 10); Put away clean laundry (each, if needed, 10); Help put away groceries (each, if needed, 5).
+  - Screens: "My chores" card on each boy's tab under his list (Brooks gets big tiles), grouped Morning / After school / Evening / Anytime, plus anything left from yesterday; Dad's "OK N chores" button on it. Family tab: Chores card (each boy's "N of M done today", waiting chores with OK / Not done / OK all, Edit chores). Needs your attention and the bell count chores waiting. Edit chores: tap a chore to change it, Remove (keeps XP), Add a chore (XP, days, when, who, each or take turns, if needed, "Mom's house too"), and one-tap Ideas: make bed, toys away, shoes by the door, match socks, car trash (Brooks); run a load of laundry, bathroom sink and towels, skim the pool, vacuum or sweep (older two). Ideas are not on the list until Dad adds them.
+  - Tested: `lib/chores.test.mjs` (8 tests, 41 total pass), build passes. SQL run twice on a throwaway local Postgres after 001-010: boys see only their chores and ticks, can't tick a brother's, another boy's turn, the future or 2+ days back, can't OK or write tables; Mom can't OK or tick on Dad's days, can on her house's days for a "both houses" chore, can't edit; Dad's tick OKs at once; my_points counts chores; anon blocked.
+  - Not logged in `family.changes`, no alerts.
+
 ## Build order (what's left)
 
 Agreed with Bryant on Nov 28 (packing lists were added from his Tasks page Nov 29, ahead of chores):
@@ -97,11 +107,11 @@ Agreed with Bryant on Nov 28 (packing lists were added from his Tasks page Nov 2
 2. **Points and rewards:** built and tested. Bryant ran `008_points.sql` Nov 28 and it checked out on the live database (rewards, privacy rules, custody overrides, each person's view). On his yes it was pushed to the live branch (commit 95385a9). Bryant confirmed on his phone that it shows (9:46 PM). The live site can't be loaded from the cloud session, so going-live checks are his.
 **Visual redesign (pushed live Nov 28, 10:18 PM CT, commit 20dc9c7, after Bryant checked the Vercel preview and said "That looks good"):** Bryant had ChatGPT design a new look and sent it as one file (kept out of the repo at his ask; a copy is in the project folder's `family-organizer/reference/`). Applied on `claude/project-thread-nqxl70` on top of the live code: dark navy theme, the coastal logo (`public/loy-coastal.png`, cut from the approved mockup's header on Nov 28), bottom tabs (Today, Calendar, Handoff, Rewards, More), month/week/agenda calendar, and new Today and personal screens built from the existing cards. New files `components/LoyDesign.jsx` and `app/loy-design.css`. No database change. Talk, deliveries, training, points and who-sees-what are unchanged. Tests and build pass. Bryant chose "XP" as the word for points everywhere on screen (the database still calls them points). Three cards say "not enabled yet": shared packing lists, collectible cards, and phone alerts for the boys. The Friday 4 PM handoff shown matches his calendar. Dad's tab now reads "Dad". There has never been a Mom tab: Mom gets the Family tab and the boys' tabs.
 
-3. **Chores, on Dad's weeks only:** Dad sets each boy's chores and what they're worth. They show only on nights at Dad's. The boy taps Done, Dad taps OK, and the points go in.
+3. **Chores:** built Nov 30 (see above), waiting on Bryant to run `011_chores.sql`, check the preview and say yes.
 4. **1:1 days:** a boy asks for a day with Dad (400 points). On Dad's week, Dad's OK is enough. On Mom's week, Mom gets an alert and must OK it too. The day shows on the custody calendar for that boy only. `custody_overrides` is for the whole family, so this needs its own per-boy mark. Points come off once both have said yes.
 5. **Retire the old Loy Training Club app** once Bryant has checked the new one.
 
-Ideas for later: a phone alert to Dad for reward asks, letting Mom give bonus points, automatic school email reading.
+Ideas for later: a phone alert to Dad for reward asks, letting Mom give bonus points, automatic school email reading, yard work and cooking chores (Bryant, Nov 30: "leave out the yard, cooking for now and consider for later"), chores at Mom's house if she wants them (one tick per chore in Edit chores).
 
 ### Ideas from an outside review (ChatGPT, Nov 28)
 
@@ -130,8 +140,8 @@ Bryant shared a planning doc from a ChatGPT session as "an outside set of eyes" 
 
 - `components/FamilyApp.jsx`: sign-in, data loading, screens, lists, nights.
 - `components/LoyDesign.jsx`, `app/loy-design.css`: the visual redesign (header, bottom tabs, calendar, custody header).
-- `components/Talk.jsx`, `Deliveries.jsx`, `Training.jsx`, `Points.jsx`, `Packing.jsx`: one file per feature.
-- `lib/*.mjs`: logic with tests (`custody`, `team`, `deliveries`, `training`, `points`, `packing`, `dates`, `alerts`, `half-plan`). `lib/drill-help.mjs` holds the drill and run-type explanations.
-- `supabase/001...010_*.sql`: the database, in order. `supabase/functions/family-notify/`: phone alerts.
+- `components/Talk.jsx`, `Deliveries.jsx`, `Training.jsx`, `Points.jsx`, `Packing.jsx`, `Chores.jsx`: one file per feature.
+- `lib/*.mjs`: logic with tests (`custody`, `team`, `deliveries`, `training`, `points`, `packing`, `chores`, `dates`, `alerts`, `half-plan`). `lib/drill-help.mjs` holds the drill and run-type explanations.
+- `supabase/001...011_*.sql`: the database, in order. `supabase/functions/family-notify/`: phone alerts.
 - `scripts/make-icon.py`: draws the home-screen icons (`public/icon-192.png`, `icon-512.png`, `apple-touch-icon.png`) from the approved mockup screenshot (not in the repo): the slanted LOY and runners from the header, over a sunset, pier and dune grass. Pushed live Nov 28, 10:25 PM CT (commit 05bd532) after Bryant said "Perfect". Phones keep old icons: remove and re-add the app to see it.
 - `README.md`: the setup steps.
