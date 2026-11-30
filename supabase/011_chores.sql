@@ -27,6 +27,7 @@ create table if not exists family.chores (
   mode text not null default 'each' check (mode in ('each', 'rotate')),
   turn_offset int not null default 0,
   as_needed boolean not null default false,
+  remind_at time,                                          -- phone alert time, or none
   houses text[] not null default '{dad}' check (cardinality(houses) between 1 and 2 and houses <@ array['dad', 'mom']),
   active boolean not null default true,
   sort int not null default 0,
@@ -239,5 +240,84 @@ from (values
   ('Help put away groceries',           '🛒', null,                                   5, '{0,1,2,3,4,5,6}', 'anytime',   '{bryson,bennett,brooks}', 'each',   0, true,  16)
 ) as v (name, emoji, note, xp, days, part, who, mode, turn_offset, as_needed, sort)
 where not exists (select 1 from family.chores);
+
+-- 6. Reminders. A chore can have a reminder time (remind_at, Central time).
+-- At that time the boy's phone gets an alert, if he turned alerts on and
+-- hasn't tapped Done yet. Only on days the chore is on his list, once a day,
+-- and never more than an hour late. The boys can now turn alerts on too;
+-- they only ever get these reminders (change and talk alerts stay Dad and
+-- Mom only). A job checks every 5 minutes and calls the family-reminders
+-- function only when a reminder is due.
+alter table family.chores add column if not exists remind_at time;
+
+create table if not exists family.chore_reminders_sent (
+  chore_id uuid not null references family.chores (id) on delete cascade,
+  member_id uuid not null references family.members (id) on delete cascade,
+  on_date date not null,
+  sent_at timestamptz not null default now(),
+  primary key (chore_id, member_id, on_date)
+);
+alter table family.chore_reminders_sent enable row level security;
+revoke all on family.chore_reminders_sent from public, anon, authenticated;
+
+create or replace function family.chore_reminders_due()
+returns table (chore_id uuid, member_id uuid, on_date date)
+language sql stable security definer set search_path = '' as $$
+  select c.id, w.kid, family.today()
+  from family.chores c
+  cross join lateral unnest(c.member_ids) as w(kid)
+  where c.remind_at is not null
+    and (now() at time zone 'America/Chicago')::time - c.remind_at >= interval '0'
+    and (now() at time zone 'America/Chicago')::time - c.remind_at < interval '1 hour'
+    and family.chore_due(c, w.kid, family.today())
+    and not exists (select 1 from family.chore_checks k
+                    where k.chore_id = c.id and k.member_id = w.kid and k.on_date = family.today())
+    and not exists (select 1 from family.chore_reminders_sent r
+                    where r.chore_id = c.id and r.member_id = w.kid and r.on_date = family.today())
+$$;
+
+-- For the family-reminders function only: takes the reminders that are due,
+-- marks them sent, and returns who gets which one.
+create or replace function family.claim_chore_reminders()
+returns table (kid_id uuid, chore_name text, chore_emoji text)
+language sql volatile security definer set search_path = '' as $$
+  with due as (select * from family.chore_reminders_due()),
+  ins as (
+    insert into family.chore_reminders_sent (chore_id, member_id, on_date)
+    select d.chore_id, d.member_id, d.on_date from due d
+    on conflict do nothing
+    returning chore_reminders_sent.chore_id, chore_reminders_sent.member_id
+  )
+  select i.member_id, c.name, c.emoji from ins i join family.chores c on c.id = i.chore_id
+$$;
+revoke all on function family.chore_reminders_due() from public, anon, authenticated;
+revoke all on function family.claim_chore_reminders() from public, anon, authenticated;
+grant execute on function family.claim_chore_reminders() to service_role;
+
+-- Any signed-in family member can now save this phone for alerts (before,
+-- only Dad and Mom). Who gets which alert is decided when it's sent.
+create or replace function family.save_push(p_endpoint text, p_p256dh text, p_auth text) returns void
+language plpgsql volatile security definer set search_path = '' as $$
+begin
+  if family.my_member_id() is null then return; end if;
+  insert into family.push_subscriptions (endpoint, member_id, p256dh, auth)
+  values (p_endpoint, family.my_member_id(), p_p256dh, p_auth)
+  on conflict (endpoint) do update
+    set member_id = excluded.member_id, p256dh = excluded.p256dh, auth = excluded.auth, created_at = now();
+end
+$$;
+
+-- The 5-minute check. Turns on Supabase's scheduler (pg_cron) and web
+-- calls (pg_net) if they aren't on yet. Running this again just updates
+-- the same job.
+create extension if not exists pg_net with schema extensions;
+create extension if not exists pg_cron;
+select cron.schedule('family-chore-reminders', '*/5 * * * *', $job$
+  select net.http_post(
+    url := 'https://akekyogbydbxbjaiqjws.supabase.co/functions/v1/family-reminders',
+    headers := '{"Content-Type": "application/json"}'::jsonb,
+    body := '{}'::jsonb
+  ) where exists (select 1 from family.chore_reminders_due())
+$job$);
 
 notify pgrst, 'reload schema';

@@ -112,6 +112,15 @@ export function ChoreCard({ person, me, data, today, reload }) {
 }
 
 const MARK = { open: '', done: '✓', ok: '⭐' };
+
+// "07:00:00" -> "7:00 AM"
+export function clock(t) {
+  const [h, m] = String(t).split(':').map(Number);
+  return `${((h + 11) % 12) + 1}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`;
+}
+
+// Does this person have a chore with a phone alert?
+export const hasReminders = (me, data) => (data.chores || []).some((c) => c.active && c.remind_at && c.member_ids.includes(me.id));
 const SAY = { open: 'not done yet', done: 'done, waiting for OK', ok: 'OK\'d' };
 
 function ChoreRows({ rows, busy, onTap }) {
@@ -122,7 +131,7 @@ function ChoreRows({ rows, busy, onTap }) {
           <button className={`pack-box ${state === 'ok' ? 'verified' : state === 'done' ? 'packed' : ''}`} disabled={!can || busy === c.id + d} onClick={() => onTap(c, d, state)} aria-label={`${c.name}, ${SAY[state]}`}>{MARK[state]}</button>
           <div className="train-body">
             <span className="title">{c.emoji} {c.name}</span>
-            <span className="meta">{[c.as_needed && 'If needed', c.note, state === 'done' && 'Waiting for OK'].filter(Boolean).join(' · ')}</span>
+            <span className="meta">{[c.as_needed && 'If needed', c.note, c.remind_at && state === 'open' && `Alert at ${clock(c.remind_at)}`, state === 'done' && 'Waiting for OK'].filter(Boolean).join(' · ')}</span>
           </div>
           <span className="small muted">{c.xp} XP</span>
         </li>
@@ -225,7 +234,7 @@ export function ChoreInbox({ me, data, today, reload }) {
   );
 }
 
-const blank = (kids) => ({ id: null, emoji: '✅', name: '', note: '', xp: 5, days: [0, 1, 2, 3, 4, 5, 6], part: 'evening', member_ids: kids.map((k) => k.id), mode: 'each', as_needed: false, houses: ['dad'] });
+const blank = (kids) => ({ id: null, emoji: '✅', name: '', note: '', xp: 5, days: [0, 1, 2, 3, 4, 5, 6], part: 'evening', member_ids: kids.map((k) => k.id), mode: 'each', as_needed: false, houses: ['dad'], remind_at: '' });
 
 // Dad's list of every chore: tap one to change it, or add a new one.
 function ChoreEditor({ kids, chores, today, onClose, reload }) {
@@ -270,9 +279,9 @@ function ChoreEditor({ kids, chores, today, onClose, reload }) {
             <ul className="train-list">
               {active.map((c) => (
                 <li key={c.id}>
-                  <button className="train-body link-row" onClick={() => setForm({ ...c, note: c.note || '', houses: housesOf(c) })}>
+                  <button className="train-body link-row" onClick={() => setForm({ ...c, note: c.note || '', houses: housesOf(c), remind_at: (c.remind_at || '').slice(0, 5) })}>
                     <span className="title">{c.emoji} {c.name}</span>
-                    <span className="meta">{daysText(c.days)} · {PART_LABEL[c.part]}{c.as_needed ? ' · if needed' : ''} · {c.xp} XP</span>
+                    <span className="meta">{daysText(c.days)} · {PART_LABEL[c.part]}{c.as_needed ? ' · if needed' : ''}{c.remind_at ? ` · alert ${clock(c.remind_at)}` : ''} · {c.xp} XP</span>
                     <span className="meta">{who(c)}{housesOf(c).includes('mom') ? ' · both houses' : ''}</span>
                   </button>
                   <button className="link small danger" disabled={busy === c.id} onClick={() => remove(c)}>Remove</button>
@@ -321,6 +330,7 @@ function ChoreForm({ form, setForm, kids, chores, onSaved }) {
       mode: ordered.length > 1 ? form.mode : 'each',
       as_needed: form.as_needed,
       houses: form.houses.length ? form.houses : ['dad'],
+      remind_at: form.remind_at || null,
     };
     const res = form.id
       ? await supabase.from('chores').update(row).eq('id', form.id)
@@ -364,6 +374,8 @@ function ChoreForm({ form, setForm, kids, chores, onSaved }) {
         </div>
       )}
       <label className="check"><input type="checkbox" checked={form.as_needed} onChange={(e) => set('as_needed', e.target.checked)} /> Only if needed (doesn't count against them)</label>
+      <label>Phone alert (optional)<input type="time" value={form.remind_at} onChange={(e) => set('remind_at', e.target.value)} /></label>
+      {form.remind_at && <p className="small muted">At this time each day it's on his list, his phone gets an alert if it isn't done yet. He turns alerts on in the app on his phone. <button type="button" className="link small" onClick={() => set('remind_at', '')}>No alert</button></p>}
       <label className="check"><input type="checkbox" checked={form.houses.includes('mom')} onChange={(e) => set('houses', e.target.checked ? ['dad', 'mom'] : ['dad'])} /> Mom's house too (Mom OKs it on her days)</label>
       {error && <p className="error">{error}</p>}
       <button className="primary" disabled={busy || !form.name.trim()}>{busy ? 'Saving…' : form.id ? 'Save' : 'Add chore'}</button>
