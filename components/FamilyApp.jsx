@@ -10,7 +10,7 @@ import { DeliveriesCard } from '@/components/Deliveries.jsx';
 import { TrainingCard, TrainingSummary, PracticeCard, HalfPlanCard } from '@/components/Training.jsx';
 import { PointsCard, RewardInbox, PointsAdmin } from '@/components/Points.jsx';
 import { PackingCard, packingWaiting, packingLine } from '@/components/Packing.jsx';
-import { ChoreCard, ChoreInbox, choresWaiting, hasReminders } from '@/components/Chores.jsx';
+import { ChoreCard, ChoreInbox, JobsCard, choresWaiting, hasReminders, waitingCount } from '@/components/Chores.jsx';
 import { hasPlan } from '@/lib/half-plan.mjs';
 import { LoyIcon, LoyBrand, BottomNav, SectionTitle, CustodyHero, PersonHeader, QuickTile, PointsOverview, Attention, CalendarView } from '@/components/LoyDesign.jsx';
 
@@ -118,12 +118,12 @@ function SignIn() {
 }
 
 function useFamilyData(enabled) {
-  const [state, setState] = useState({ loading: true, error: '', members: [], pattern: null, overrides: new Map(), items: [], team: [], teamReady: false, changes: [], talkInbox: [], talkMine: null, deliveries: [], deliveriesReady: false, training: [], trainingReady: false, banks: [], rewards: [], requests: [], bonuses: [], pointsReady: false, packItems: [], packChecks: [], packingReady: false, chores: [], choreChecks: [], choresReady: false });
+  const [state, setState] = useState({ loading: true, error: '', members: [], pattern: null, overrides: new Map(), items: [], team: [], teamReady: false, changes: [], talkInbox: [], talkMine: null, deliveries: [], deliveriesReady: false, training: [], trainingReady: false, banks: [], rewards: [], requests: [], bonuses: [], pointsReady: false, packItems: [], packChecks: [], packingReady: false, chores: [], choreChecks: [], choresReady: false, jobs: [], jobsReady: false });
 
   const load = useCallback(async () => {
     if (!enabled) return;
     const since = addDays(todayISO(), -60);
-    const [m, p, o, i, t, c, ti, tm, dl, tr, pb, rw, rq, bo, pi, pc, ch, cc] = await Promise.all([
+    const [m, p, o, i, t, c, ti, tm, dl, tr, pb, rw, rq, bo, pi, pc, ch, cc, jb] = await Promise.all([
       supabase.from('members').select('*').order('sort'),
       supabase.from('custody_pattern').select('*').maybeSingle(),
       supabase.from('custody_overrides').select('*'),
@@ -158,6 +158,9 @@ function useFamilyData(enabled) {
       // everything. Skipped until the slice 9 SQL is run.
       supabase.from('chores').select('*').order('sort'),
       supabase.from('chore_checks').select('*').gte('on_date', addDays(todayISO(), -8)),
+      // Jobs from Dad: open ones, and ones OK'd in the last week. A boy gets
+      // the ones he's on. Skipped until the slice 10 SQL is run.
+      supabase.from('jobs').select('*').or(`ok_at.is.null,ok_at.gte.${addDays(todayISO(), -8)}`).order('created_at', { ascending: false }),
     ]);
     const err = m.error || p.error || o.error || i.error;
     setState({
@@ -187,6 +190,8 @@ function useFamilyData(enabled) {
       chores: ch.error ? [] : ch.data || [],
       choreChecks: cc.error ? [] : cc.data || [],
       choresReady: !ch.error && !cc.error,
+      jobs: jb.error ? [] : jb.data || [],
+      jobsReady: !jb.error,
     });
   }, [enabled]);
 
@@ -234,7 +239,7 @@ function Home({ session }) {
   useEffect(()=>{ if(anchor){ document.getElementById(anchor)?.scrollIntoView({block:'start',behavior:'auto'}); setAnchor(null); } },[anchor,screen,activeTab]);
   if (data.loading) return <Shell><p className="muted">Loading…</p></Shell>;
   if (!me) return <Shell><div className="card"><p>This account isn't on the family list.</p>{data.error&&<p className="muted small">{data.error}</p>}<button onClick={()=>supabase.auth.signOut()}>Sign out</button></div></Shell>;
-  const unread = (seesAll ? data.changes.length + data.talkInbox.length : 0) + (isParent ? data.requests.filter(r=>r.status==='pending').length : 0) + choresWaiting(me,data).length;
+  const unread = (seesAll ? data.changes.length + data.talkInbox.length : 0) + (isParent ? data.requests.filter(r=>r.status==='pending').length : 0) + waitingCount(me,data);
   const personal = current || (me.role==='kid'?me:null);
   const itemList = (entries,ids) => <ItemList items={entries} byId={ids} showWho={seesAll} today={today} onEdit={setEditing} reload={changed} empty="No items scheduled."/>;
   const rewardProps = {data,today,reload};
@@ -331,7 +336,7 @@ function FamilyTab({ me, isParent, isMom, seesAll, data, byId, today, onEdit, on
   return <>
     <CustodyHero data={data} today={today} name={isParent?'Dad':isMom?'Mom':me.name}/>
     <section className="card"><SectionTitle icon="calendar" title="Today's schedule"><button className="link small" onClick={()=>navigate('calendar')}>Calendar ›</button></SectionTitle><ItemList items={current} byId={byId} showWho={seesAll} today={today} onEdit={onEdit} reload={reload} empty="Nothing scheduled today."/>{isParent&&data.deliveriesReady&&data.deliveries.filter(d=>d.expected_on===today&&d.status!=='delivered').length>0&&<QuickTile icon="box" title="Deliveries expected today" detail={`${data.deliveries.filter(d=>d.expected_on===today&&d.status!=='delivered').length} on the way`} onClick={()=>navigate('today',me.id,'loy-deliveries')}/>}</section>
-    <Attention data={data} today={today} isParent={isParent} seesAll={seesAll} packing={seesAll?packingWaiting(data,today):0} onPacking={()=>navigate('handoff','family')} chores={choresWaiting(me,data).length} onChores={()=>navigate('today','family','loy-chores')} onRewards={()=>navigate('rewards','family')} onChanges={()=>navigate('today','family','loy-inbox')}/>
+    <Attention data={data} today={today} isParent={isParent} seesAll={seesAll} packing={seesAll?packingWaiting(data,today):0} onPacking={()=>navigate('handoff','family')} chores={waitingCount(me,data)} onChores={()=>navigate('today','family','loy-chores')} onRewards={()=>navigate('rewards','family')} onChanges={()=>navigate('today','family','loy-inbox')}/>
     <div id="loy-inbox" className="loy-stack loy-anchor">{seesAll&&<ParentTalkCards asks={data.talkInbox} isMom={isMom} reload={reloadOnly}/>} {isParent&&<RewardInbox requests={data.requests} byId={byId} reload={reloadOnly}/>} {seesAll&&<ChangesCard changes={data.changes} reload={reloadOnly}/>}</div>
     {seesAll&&data.choresReady&&<ChoreInbox me={me} data={data} today={today} reload={reloadOnly}/>}
     <div className="loy-overview-grid"><section className="card"><SectionTitle icon="handoff" title="Next handoff"/><QuickTile icon="bag" title="Handoff &amp; packing" detail={`${stayLabel(me)} and upcoming activities`} onClick={()=>navigate('handoff')}/></section><PointsOverview data={data} onClick={()=>navigate('rewards')}/></div>
@@ -357,6 +362,7 @@ function PersonTab({person,me,isParent,data,today,onEdit,onNight,reload,reloadOn
     <section className="card"><SectionTitle icon="calendar" title="Today's schedule"><button className="link small" onClick={()=>navigate('calendar',person.id)}>Calendar ›</button></SectionTitle><ItemList items={scheduled} byId={{}} today={today} onEdit={onEdit} reload={reload} empty="Nothing scheduled today."/></section>
     <section className="card"><SectionTitle icon="check" title={isDad?'Your list':'Things to work on'}/><ItemList items={open.sort(byWhen)} byId={{}} today={today} onEdit={onEdit} reload={reload} empty="Nothing open. Tap + to add something."/>{done.length>0&&<button className="link small" onClick={()=>setShowDone(v=>!v)}>{showDone?'Hide done':`Show done (${done.length})`}</button>}{showDone&&<ItemList items={done} byId={{}} today={today} onEdit={onEdit} reload={reload}/>}</section>
     {person.id===me.id&&person.role==='kid'&&data.choresReady&&hasReminders(me,data)&&<AlertsCard kid/>}
+    {person.role==='kid'&&data.jobsReady&&<JobsCard person={person} me={me} data={data} today={today} reload={reloadOnly}/>}
     {person.role==='kid'&&data.choresReady&&<ChoreCard person={person} me={me} data={data} today={today} reload={reloadOnly}/>}
     <div className="loy-tile-grid">
       <QuickTile icon="bag" title="Handoff" detail={(!isDad&&packingLine(person,data,today))||`${stayLabel(me)} and upcoming activities`} onClick={()=>navigate('handoff',person.id)}/>
@@ -441,7 +447,7 @@ function AlertsCard({ kid }) {
         <p className="muted small">This browser can't show alerts yet. On iPhone, open this app in Safari, tap Share, then Add to Home Screen. Open it from that icon and turn alerts on there. On Android, open it in Chrome.</p>
       ) : (
         <>
-          <p className="small">{kid ? 'Get a reminder on this phone when one of your chores has an alert.' : "Get an alert on this phone when the other parent changes a night or one of the boys' items."}</p>
+          <p className="small">{kid ? 'Get a reminder on this phone when a chore alert is due or Dad gives you a job.' : "Get an alert on this phone when the other parent changes a night or one of the boys' items."}</p>
           {error && <p className="error">{error}</p>}
           <button className="primary" onClick={async () => { setError(''); try { await turnOnAlerts(); setState('on'); } catch (e) { setError(e.message); } }}>Turn on alerts</button>
         </>

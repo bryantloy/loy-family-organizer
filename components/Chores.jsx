@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { supabase } from '@/lib/supabase.mjs';
 import { addDays, fmt } from '@/lib/dates.mjs';
-import { PARTS, PART_LABEL, DAY_SETS, DAY_SHORT, CHORE_IDEAS, daysText, choresFor, choreState, nextChoreDay, canApprove, housesOf, turnOf } from '@/lib/chores.mjs';
+import { PARTS, PART_LABEL, DAY_SETS, DAY_SHORT, MODES, CHORE_IDEAS, daysText, choresFor, choreState, nextChoreDay, canApprove, housesOf, turnOf, jobsFor, jobState, jobsWaiting } from '@/lib/chores.mjs';
 
 // Chores (supabase/011_chores.sql). Each boy sees his chores for the day on
 // his tab and taps Done. Dad taps OK and the XP goes in. Dad sets the list.
@@ -22,7 +22,7 @@ export function ChoreCard({ person, me, data, today, reload }) {
   const yday = addDays(today, -1);
   const left = choresFor(chores, person.id, yday, pattern, overrides).filter((c) => !c.as_needed);
   const ys = choreState(left, checks, person.id, yday);
-  const leftOpen = left.filter((c) => ys.state[c.id] !== 'ok');
+  const leftOpen = left.filter((c) => !['ok', 'taken'].includes(ys.state[c.id]));
   const title = isMe ? (simple ? 'My chores!' : 'My chores') : `${person.name}'s chores`;
 
   if (!list.length && !leftOpen.length) {
@@ -70,8 +70,9 @@ export function ChoreCard({ person, me, data, today, reload }) {
   const rows = (items, d, st) => items.map((c) => {
     const state = st.state[c.id];
     const grown = canApprove(me, c, d, pattern, overrides);
-    const can = (isMe && state !== 'ok') || grown;
-    return { c, d, state, can };
+    const can = state !== 'taken' && ((isMe && state !== 'ok') || grown);
+    const by = st.takenBy?.[c.id] && data.members.find((m) => m.id === st.takenBy[c.id])?.name;
+    return { c, d, state, can, by };
   });
 
   return (
@@ -111,7 +112,7 @@ export function ChoreCard({ person, me, data, today, reload }) {
   );
 }
 
-const MARK = { open: '', done: '✓', ok: '⭐' };
+const MARK = { open: '', done: '✓', ok: '⭐', taken: '–' };
 
 // "07:00:00" -> "7:00 AM"
 export function clock(t) {
@@ -119,19 +120,21 @@ export function clock(t) {
   return `${((h + 11) % 12) + 1}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`;
 }
 
-// Does this person have a chore with a phone alert?
-export const hasReminders = (me, data) => (data.chores || []).some((c) => c.active && c.remind_at && c.member_ids.includes(me.id));
-const SAY = { open: 'not done yet', done: 'done, waiting for OK', ok: 'OK\'d' };
+// Should this person see the turn-on-alerts card? Boys with a chore alert,
+// and the older boys once Dad can send them jobs.
+export const hasReminders = (me, data) => (data.chores || []).some((c) => c.active && c.remind_at && c.member_ids.includes(me.id))
+  || (me.role === 'kid' && !SIMPLE.includes(me.slug) && !!data.jobsReady);
+const SAY = { open: 'not done yet', done: 'done, waiting for OK', ok: 'OK\'d', taken: 'a brother did it' };
 
 function ChoreRows({ rows, busy, onTap }) {
   return (
     <ul className="train-list">
-      {rows.map(({ c, d, state, can }) => (
-        <li key={c.id + d}>
+      {rows.map(({ c, d, state, can, by }) => (
+        <li key={c.id + d} className={state === 'taken' ? 'muted' : ''}>
           <button className={`pack-box ${state === 'ok' ? 'verified' : state === 'done' ? 'packed' : ''}`} disabled={!can || busy === c.id + d} onClick={() => onTap(c, d, state)} aria-label={`${c.name}, ${SAY[state]}`}>{MARK[state]}</button>
           <div className="train-body">
             <span className="title">{c.emoji} {c.name}</span>
-            <span className="meta">{[c.as_needed && 'If needed', c.note, c.remind_at && state === 'open' && `Alert at ${clock(c.remind_at)}`, state === 'done' && 'Waiting for OK'].filter(Boolean).join(' · ')}</span>
+            <span className="meta">{[c.as_needed && 'If needed', c.note, c.mode === 'first' && state === 'open' && "Whoever's first gets it", c.remind_at && state === 'open' && `Alert at ${clock(c.remind_at)}`, state === 'done' && 'Waiting for OK', state === 'taken' && `Done by ${by || 'a brother'}`].filter(Boolean).join(' · ')}</span>
           </div>
           <span className="small muted">{c.xp} XP</span>
         </li>
@@ -143,11 +146,12 @@ function ChoreRows({ rows, busy, onTap }) {
 function ChoreTiles({ rows, busy, onTap }) {
   return (
     <div className="pack-tiles">
-      {rows.map(({ c, d, state, can }) => (
-        <button key={c.id + d} className={`pack-tile ${state === 'ok' ? 'verified' : state === 'done' ? 'packed' : 'open'}`} disabled={!can || busy === c.id + d} onClick={() => onTap(c, d, state)} aria-label={`${c.name}, ${SAY[state]}`}>
+      {rows.map(({ c, d, state, can, by }) => (
+        <button key={c.id + d} className={`pack-tile ${state === 'ok' ? 'verified' : state === 'done' || state === 'taken' ? 'packed' : 'open'}`} disabled={!can || busy === c.id + d} onClick={() => onTap(c, d, state)} aria-label={`${c.name}, ${SAY[state]}`}>
           <span className="pack-emoji" aria-hidden="true">{c.emoji}</span>
           <span className="pack-name">{c.name}</span>
           {c.as_needed && <span className="small muted">If needed</span>}
+          {state === 'taken' && <span className="small muted">{by || 'A brother'} did it</span>}
           {MARK[state] && <span className="pack-mark" aria-hidden="true">{MARK[state]}</span>}
         </button>
       ))}
@@ -164,6 +168,9 @@ export function choresWaiting(me, data) {
     return c && canApprove(me, c, k.on_date, data.pattern, data.overrides);
   });
 }
+
+// Everything waiting for this grown-up's OK: chores, and Dad's jobs.
+export const waitingCount = (me, data) => choresWaiting(me, data).length + (me.role === 'parent' ? jobsWaiting(data.jobs).length : 0);
 
 // Family tab, for Dad (and Mom once she has chores at her house): today's
 // progress for each boy, chores waiting for an OK, and Dad's Edit chores.
@@ -204,7 +211,12 @@ export function ChoreInbox({ me, data, today, reload }) {
         {isDad && <button className="link small" onClick={() => setEditing(true)}>Edit chores</button>}
       </div>
       {progress.length > 0
-        ? progress.map(({ k, s }) => <div key={k.id} className="loy-point-row"><span style={{ color: k.color }}>{k.name}</span><span className="small muted">{s.finished} of {s.total} done today</span></div>)
+        ? progress.map(({ k, s }) => (
+          <div key={k.id}>
+            <div className="loy-point-row"><span style={{ color: k.color }}>{k.name}</span><span className="small muted">{s.finished} of {s.total} done today</span></div>
+            {s.open.length > 0 && <p className="small muted">Still to do: {s.open.map((c) => `${c.emoji} ${c.name}`).join(', ')}</p>}
+          </div>
+        ))
         : <p className="muted small">No chores today.</p>}
       {waiting.length > 0 && (
         <>
@@ -228,6 +240,7 @@ export function ChoreInbox({ me, data, today, reload }) {
           {waiting.length > 1 && <button className="primary" disabled={busy === 'all'} onClick={() => ok(waiting.map((k) => k.id))}>{busy === 'all' ? 'Saving…' : `OK all ${waiting.length}, +${xp} XP`}</button>}
         </>
       )}
+      {data.jobsReady && <JobsInbox me={me} data={data} kids={kids} reload={reload} />}
       {error && <p className="error">{error}</p>}
       {editing && <ChoreEditor kids={kids} chores={data.chores} today={today} onClose={() => setEditing(false)} reload={reload} />}
     </section>
@@ -243,8 +256,9 @@ function ChoreEditor({ kids, chores, today, onClose, reload }) {
   const [error, setError] = useState('');
   const name = (id) => kids.find((k) => k.id === id)?.name || '?';
   const active = chores.filter((c) => c.active).sort((a, b) => a.sort - b.sort);
-  const who = (c) => c.mode === 'rotate' && c.member_ids.length > 1
-    ? `${c.member_ids.map(name).join(', ')} take turns (today: ${name(turnOf(c, today))})`
+  const who = (c) => c.member_ids.length < 2 ? name(c.member_ids[0])
+    : c.mode === 'rotate' ? `${c.member_ids.map(name).join(', ')} take turns (today: ${name(turnOf(c, today))})`
+    : c.mode === 'first' ? `${c.member_ids.map(name).join(' or ')}, whoever's first`
     : c.member_ids.map(name).join(', ');
 
   async function remove(c) {
@@ -368,10 +382,12 @@ function ChoreForm({ form, setForm, kids, chores, onSaved }) {
         {kids.map((k) => <button key={k.id} type="button" className={form.member_ids.includes(k.id) ? 'chip on' : 'chip'} style={{ '--c': k.color }} onClick={() => toggle('member_ids', k.id)}>{k.name}</button>)}
       </div>
       {form.member_ids.length > 1 && (
+        <>
         <div className="chips">
-          <button type="button" className={form.mode === 'each' ? 'chip on' : 'chip'} style={{ '--c': 'var(--accent)' }} onClick={() => set('mode', 'each')}>Each of them</button>
-          <button type="button" className={form.mode === 'rotate' ? 'chip on' : 'chip'} style={{ '--c': 'var(--accent)' }} onClick={() => set('mode', 'rotate')}>Take turns, one a day</button>
+          {MODES.map(([k, l]) => <button key={k} type="button" className={form.mode === k ? 'chip on' : 'chip'} style={{ '--c': 'var(--accent)' }} onClick={() => set('mode', k)}>{l}</button>)}
         </div>
+        {form.mode === 'first' && <p className="small muted">It shows for each of them. The first one to tap Done gets the XP and it clears for the others.</p>}
+        </>
       )}
       <label className="check"><input type="checkbox" checked={form.as_needed} onChange={(e) => set('as_needed', e.target.checked)} /> Only if needed (doesn't count against them)</label>
       <label>Phone alert (optional)<input type="time" value={form.remind_at} onChange={(e) => set('remind_at', e.target.value)} /></label>
@@ -380,5 +396,175 @@ function ChoreForm({ form, setForm, kids, chores, onSaved }) {
       {error && <p className="error">{error}</p>}
       <button className="primary" disabled={busy || !form.name.trim()}>{busy ? 'Saving…' : form.id ? 'Save' : 'Add chore'}</button>
     </form>
+  );
+}
+
+// Jobs from Dad (supabase/012_chores_v2.sql) on a boy's tab: one-off jobs
+// he can do. The first boy to tap Done gets it; Dad OKs it for the XP.
+export function JobsCard({ person, me, data, today, reload }) {
+  const [busy, setBusy] = useState('');
+  const [error, setError] = useState('');
+  const isMe = person.id === me.id;
+  const isDad = me.role === 'parent';
+  const list = jobsFor(data.jobs, person.id, today);
+  if (!list.length) return null;
+
+  async function tap(j) {
+    const st = jobState(j);
+    if (st === 'ok' && !isDad) return;
+    if (st === 'ok' && !window.confirm(`Take back ${j.name}? The XP comes off.`)) return;
+    setBusy(j.id);
+    setError('');
+    const res = isDad && st === 'done'
+      ? await supabase.rpc('job_ok', { p_ids: [j.id] })
+      : await supabase.rpc('job_done', { p_job: j.id, p_member: person.id, p_done: st === 'open' });
+    setBusy('');
+    if (res.error) setError(res.error.message);
+    reload();
+  }
+
+  return (
+    <section className="card chores" style={{ '--c': person.color }}>
+      <h2>{isMe ? 'Jobs from Dad' : `Jobs for ${person.name}`}</h2>
+      <ul className="train-list">
+        {list.map((j) => {
+          const st = jobState(j);
+          const can = (isMe && st !== 'ok') || isDad;
+          const others = j.member_ids.length > 1;
+          return (
+            <li key={j.id}>
+              <button className={`pack-box ${st === 'ok' ? 'verified' : st === 'done' ? 'packed' : ''}`} disabled={!can || busy === j.id} onClick={() => tap(j)} aria-label={`${j.name}, ${SAY[st]}`}>{MARK[st]}</button>
+              <div className="train-body">
+                <span className="title">{j.emoji} {j.name}</span>
+                <span className="meta">{[j.note, st === 'open' && others && "Whoever's first gets it", st === 'done' && 'Waiting for OK', st === 'ok' && 'OK\'d'].filter(Boolean).join(' · ')}</span>
+              </div>
+              <span className="small muted">{j.xp} XP</span>
+            </li>
+          );
+        })}
+      </ul>
+      {error && <p className="error">{error}</p>}
+    </section>
+  );
+}
+
+// Dad's side, inside the Family tab's Chores card: give a job, see the open
+// ones, and OK the ones the boys did.
+function JobsInbox({ me, data, kids, reload }) {
+  const [busy, setBusy] = useState('');
+  const [error, setError] = useState('');
+  const [giving, setGiving] = useState(false);
+  if (me.role !== 'parent') return null;
+  const name = (id) => kids.find((k) => k.id === id)?.name || '?';
+  const open = data.jobs.filter((j) => !j.done_by);
+  const waiting = jobsWaiting(data.jobs);
+
+  async function run(id, call) {
+    setBusy(id);
+    setError('');
+    const res = await call();
+    setBusy('');
+    if (res.error) setError(res.error.message);
+    reload();
+  }
+  const ok = (ids) => run(ids.length > 1 ? 'all' : ids[0], () => supabase.rpc('job_ok', { p_ids: ids }));
+  const notDone = (j) => run(j.id, () => supabase.rpc('job_done', { p_job: j.id, p_member: j.done_by, p_done: false }));
+  const takeDown = (j) => window.confirm(`Take down ${j.name}?`) && run(j.id, () => supabase.rpc('job_remove', { p_job: j.id }));
+
+  return (
+    <>
+      <div className="row-between">
+        <p className="eyebrow">Jobs from you</p>
+        <button className="link small" onClick={() => setGiving(true)}>Give a job</button>
+      </div>
+      {!open.length && !waiting.length && <p className="muted small">A one-off job with its own XP. It shows on their tabs right away.</p>}
+      {(open.length > 0 || waiting.length > 0) && (
+        <ul className="train-list">
+          {waiting.map((j) => (
+            <li key={j.id}>
+              <div className="train-body">
+                <span className="title">{j.emoji} {j.name}</span>
+                <span className="meta">{name(j.done_by)} did it · {j.xp} XP</span>
+              </div>
+              <button className="link small muted" disabled={!!busy} onClick={() => notDone(j)}>Not done</button>
+              <button className="small primary" disabled={!!busy} onClick={() => ok([j.id])}>OK</button>
+            </li>
+          ))}
+          {open.map((j) => (
+            <li key={j.id}>
+              <div className="train-body">
+                <span className="title">{j.emoji} {j.name}</span>
+                <span className="meta">{j.member_ids.map(name).join(' or ')} · not done yet · {j.xp} XP</span>
+              </div>
+              <button className="link small danger" disabled={!!busy} onClick={() => takeDown(j)}>Take down</button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {waiting.length > 1 && <button className="primary" disabled={busy === 'all'} onClick={() => ok(waiting.map((j) => j.id))}>{busy === 'all' ? 'Saving…' : `OK all ${waiting.length} jobs`}</button>}
+      {error && <p className="error">{error}</p>}
+      {giving && <JobForm kids={kids} onClose={() => setGiving(false)} onSaved={() => { setGiving(false); reload(); }} />}
+    </>
+  );
+}
+
+const JOB_XP = [10, 20, 30, 50];
+
+function JobForm({ kids, onClose, onSaved }) {
+  const big = kids.filter((k) => k.slug !== 'brooks').map((k) => k.id);
+  const [form, setForm] = useState({ emoji: '⭐', name: '', note: '', xp: 20, member_ids: big.length ? big : kids.map((k) => k.id) });
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
+  const toggle = (id) => set('member_ids', form.member_ids.includes(id) ? form.member_ids.filter((x) => x !== id) : [...form.member_ids, id]);
+
+  async function save(e) {
+    e.preventDefault();
+    if (!form.member_ids.length) return setError('Pick at least one boy.');
+    setBusy(true);
+    setError('');
+    const res = await supabase.from('jobs').insert({
+      emoji: form.emoji.trim() || '⭐',
+      name: form.name.trim(),
+      note: form.note.trim() || null,
+      xp: Math.min(200, Math.max(1, Number(form.xp) || 20)),
+      member_ids: kids.map((k) => k.id).filter((id) => form.member_ids.includes(id)),
+    });
+    setBusy(false);
+    if (res.error) return setError(res.error.message);
+    // Send the phone alert now rather than at the next 5-minute check.
+    supabase.functions.invoke('family-reminders', { body: {} }).catch(() => {});
+    onSaved();
+  }
+
+  return (
+    <div className="scrim" onClick={onClose}>
+      <div className="sheet" role="dialog" aria-label="Give a job" onClick={(e) => e.stopPropagation()}>
+        <div className="row-between">
+          <h2>Give a job</h2>
+          <button className="link" onClick={onClose}>Close</button>
+        </div>
+        <form className="form" onSubmit={save}>
+          <div className="pack-add">
+            <label>Emoji<input value={form.emoji} onChange={(e) => set('emoji', e.target.value)} maxLength={8} /></label>
+            <label>Job<input value={form.name} onChange={(e) => set('name', e.target.value)} maxLength={80} required placeholder="Unload the groceries" /></label>
+          </div>
+          <label>Note (optional)<input value={form.note} onChange={(e) => set('note', e.target.value)} maxLength={160} /></label>
+          <p className="eyebrow">XP</p>
+          <div className="chips">
+            {JOB_XP.map((n) => <button key={n} type="button" className={Number(form.xp) === n ? 'chip on' : 'chip'} style={{ '--c': 'var(--accent)' }} onClick={() => set('xp', n)}>{n}</button>)}
+            <input className="xp-input" type="number" min={1} max={200} value={form.xp} onChange={(e) => set('xp', e.target.value)} aria-label="XP" />
+          </div>
+          <p className="eyebrow">Who can do it</p>
+          <div className="chips">
+            {kids.map((k) => <button key={k.id} type="button" className={form.member_ids.includes(k.id) ? 'chip on' : 'chip'} style={{ '--c': k.color }} onClick={() => toggle(k.id)}>{k.name}</button>)}
+          </div>
+          {form.member_ids.length > 1 && <p className="small muted">It shows for each of them. The first one to tap Done gets it, and you OK it for the XP.</p>}
+          <p className="small muted">Boys with alerts on get one on their phone.</p>
+          {error && <p className="error">{error}</p>}
+          <button className="primary" disabled={busy || !form.name.trim()}>{busy ? 'Saving…' : 'Give the job'}</button>
+        </form>
+      </div>
+    </div>
   );
 }
