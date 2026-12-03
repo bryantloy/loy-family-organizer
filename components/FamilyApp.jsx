@@ -272,7 +272,7 @@ function Home({ session }) {
         <section className="loy-page-title"><LoyIcon name="more" size={32}/><div><h1>More</h1><p>Family profiles and app settings</p></div></section>
         <section className="card"><SectionTitle icon="person" title="Family profiles"/><div className="loy-more-list">{tabs.map(t=><QuickTile key={t.key} icon="person" title={t.label} detail="Open dashboard" onClick={()=>navigate('today',t.key)}/>)}</div></section>
         {isParent&&<section className="card"><SectionTitle icon="training" title="Dad's tools"/><div className="loy-more-list"><QuickTile icon="training" title="Coaching &amp; training" detail="Practice planner and training summary" onClick={()=>navigate('today',me.id,'loy-training')}/><QuickTile icon="box" title="Deliveries" detail="Private package tracker" onClick={()=>navigate('today',me.id,'loy-deliveries')}/><QuickTile icon="rewards" title="XP administration" detail="Rewards, prices and bonuses" onClick={()=>navigate('rewards','family')}/></div></section>}
-        <section className="card"><SectionTitle icon="bell" title="Notifications"/>{seesAll?<AlertsCard/>:hasReminders(me,data)?<AlertsCard kid/>:<p className="small muted">Phone alerts for children are planned and not enabled yet.</p>}<p className="small muted">Private talk requests and family changes use the existing notification system.</p></section>
+        <section className="card"><SectionTitle icon="bell" title="Notifications"/>{seesAll?<AlertsCard/>:(hasReminders(me,data)||hasPlan(me.slug))?<AlertsCard kid/>:<p className="small muted">Phone alerts for children are planned and not enabled yet.</p>}<p className="small muted">Private talk requests and family changes use the existing notification system.</p></section>
         <section className="card"><SectionTitle icon="person" title="Account"/><p>Signed in as {isParent?'Dad':isMom?'Mom':me.name}</p><button onClick={signOut}>Sign out</button></section>
       </>}
     </main>
@@ -361,7 +361,7 @@ function PersonTab({person,me,isParent,data,today,onEdit,onNight,reload,reloadOn
     {!isDad&&<CustodyHero data={data} today={today} person/>}
     <section className="card"><SectionTitle icon="calendar" title="Today's schedule"><button className="link small" onClick={()=>navigate('calendar',person.id)}>Calendar ›</button></SectionTitle><ItemList items={scheduled} byId={{}} today={today} onEdit={onEdit} reload={reload} empty="Nothing scheduled today."/></section>
     <section className="card"><SectionTitle icon="check" title={isDad?'Your list':'Things to work on'}/><ItemList items={open.sort(byWhen)} byId={{}} today={today} onEdit={onEdit} reload={reload} empty="Nothing open. Tap + to add something."/>{done.length>0&&<button className="link small" onClick={()=>setShowDone(v=>!v)}>{showDone?'Hide done':`Show done (${done.length})`}</button>}{showDone&&<ItemList items={done} byId={{}} today={today} onEdit={onEdit} reload={reload}/>}</section>
-    {person.id===me.id&&person.role==='kid'&&data.choresReady&&hasReminders(me,data)&&<AlertsCard kid/>}
+    {person.id===me.id&&person.role==='kid'&&((data.choresReady&&hasReminders(me,data))||hasPlan(me.slug))&&<AlertsCard kid/>}
     {person.role==='kid'&&data.jobsReady&&<JobsCard person={person} me={me} data={data} today={today} reload={reloadOnly}/>}
     {person.role==='kid'&&data.choresReady&&<ChoreCard person={person} me={me} data={data} today={today} reload={reloadOnly}/>}
     <div className="loy-tile-grid">
@@ -431,7 +431,7 @@ function ChangesCard({ changes, reload }) {
 }
 
 // Phone alerts. Dad and Mom get change alerts; a boy gets his chore
-// reminders. Shown until this phone has them on.
+// reminders (and Bennett his run-day nudges). Shown until this phone has them on.
 function AlertsCard({ kid }) {
   const [state, setState] = useState('checking');
   const [error, setError] = useState('');
@@ -447,7 +447,7 @@ function AlertsCard({ kid }) {
         <p className="muted small">This browser can't show alerts yet. On iPhone, open this app in Safari, tap Share, then Add to Home Screen. Open it from that icon and turn alerts on there. On Android, open it in Chrome.</p>
       ) : (
         <>
-          <p className="small">{kid ? 'Get a reminder on this phone when a chore alert is due or Dad gives you a job.' : "Get an alert on this phone when the other parent changes a night or one of the boys' items."}</p>
+          <p className="small">{kid ? 'Get a reminder on this phone when a chore alert is due, Dad gives you a job, or it\'s a run day on your plan.' : "Get an alert on this phone when the other parent changes a night or one of the boys' items."}</p>
           {error && <p className="error">{error}</p>}
           <button className="primary" onClick={async () => { setError(''); try { await turnOnAlerts(); setState('on'); } catch (e) { setError(e.message); } }}>Turn on alerts</button>
         </>
