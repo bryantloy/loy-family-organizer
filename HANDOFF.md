@@ -1,6 +1,6 @@
 # Loy Family Organizer: handoff
 
-Last updated: Mon Nov 30, 2026, 5:00 PM CT. Kept current as work lands, so a new chat can pick up from here.
+Last updated: Fri Dec 4, 2026, 1:30 PM CT. Kept current as work lands, so a new chat can pick up from here.
 
 ## What it is
 
@@ -42,6 +42,7 @@ A private phone app for Bryant, Bryson (14), Bennett (13), Brooks (7) and the bo
 | Training rename, drill how-tos, Bennett's half plan (live Nov 30) | Plan on Bennett's tab: Bennett, Dad, Mom | none |
 | Chores and chore reminders (live Nov 30) | A boy sees his own. Dad and Mom see all. Dad sets the list and OKs | `011_chores.sql` |
 | Chores round two: whoever's first, dog messes, jobs from Dad (live Dec 1, 9 PM CT) | Jobs: a boy sees the ones he's on. Dad and Mom see all. Only Dad gives and OKs jobs | `012_chores_v2.sql` |
+| "Dad's away" trip card (built Dec 4, NOT live yet) | Everyone, Mom and each boy included. Only Dad changes it | `014_trips.sql` |
 
 - **Wording rule (Bryant, Nov 28):** the app never says "custody" on screen, since the boys see it. The boys see "Where we're staying"; Dad and Mom see "Where the boys are staying" (`stayLabel()` in `FamilyApp.jsx`), or "house". Code and database names (`custody_pattern`, `custody.mjs`) stay as they are. Pushed live Nov 28, 11:05 PM CT (commit 5b6fe5b) on his yes.
 - **Custody nights:** the Google Calendar series "Kids with Bryant" and "Kids with Jessalyn" alternate weekly, with handoff on Friday. Stored as one anchor date (`family.custody_pattern`: Fri Nov 13, 2026 = Dad) plus exceptions in `family.custody_overrides` (tap a night to change it). `family.house_on(date)` gives the same answer in SQL.
@@ -106,6 +107,15 @@ A private phone app for Bryant, Bryson (14), Bennett (13), Brooks (7) and the bo
     - New chore: Clean up any dog messes (💩), anytime, if needed, Bryson and Bennett each, 20 XP (Bryant asked for "worth a decent amount"; usual chores are 5-10).
     - Jobs from Dad (`family.jobs`): Dad taps "Give a job" on the Family tab's Chores card, picks the job, XP (10/20/30/50 or any 1-200) and which boys. It shows right away on those boys' tabs as "Jobs from Dad"; the first to tap Done gets it; Dad OKs it (or Not done, or Take down while open). Dad's own tick on a boy's tab OKs at once. Job XP counts in `my_points()`'s chores column. Boys with alerts on get "⭐ New job from Dad: <job> (+N XP)": the app calls `family-reminders` right after Dad saves, and the 5-minute check also catches new jobs (`claim_job_alerts()`, service role only). Bryson and Bennett now see "Turn on alerts" on their tabs. Functions: `job_done(job, member, done)`, `job_ok(ids[])`, `job_remove(job)`. Bryant's ask (Dec 1): "dad assigns a task (and point amount) and who can do it (there are times I need them to do something and the need to see it if I'm at work and I can text them but this will probably be a better way to get buy in)".
     - Tested: 43 tests pass, build passes; SQL run twice on local Postgres: second boy refused on a "first" chore and a job, brother's first-chore check visible but not his other checks, Brooks can't see or post jobs, only Dad OKs, job XP in my_points, OK'd job can't be taken down.
+
+- **"Dad's away" trips (built Dec 4 on `claude/project-thread-9t0mi5`; NOT live yet: waits for Bryant to run `supabase/014_trips.sql`, check the preview, and say yes):**
+  - Bryant asked (Dec 4): "Make the flight details available to everyone in family even ex wife she is helping facilitate kids taking dogs out a couple times for me."
+  - `family.trips` (member_id, title, starts_on, ends_on, legs jsonb, note). Every family member reads it (`my_member_id() is not null`); only Dad writes (RLS). No confirmation codes or hotel details are stored.
+  - 014 seeds Dad's Atlanta work trip (DARM kickoff): away Sun Dec 6 to Thu Dec 10, 2026. Out Delta 3067, Pensacola 8:00 AM CT to Atlanta 10:18 AM ET. Home Delta 3103, Atlanta 8:10 AM ET to Pensacola 8:29 AM CT. Checked Dec 4 against the flight confirmation PDF in his Gmail.
+  - On screen: a teal "Dad's Atlanta work trip" card under the house card on the Family tab (everyone) and on each boy's tab (where the boys land), from two weeks before the trip until its last day. It reads "Away Sun, Dec 6 to Thu, Dec 10 (in 2 days)", then "Away now, back Thu, Dec 10", then "Flying home today". Each flight is one row. Dad sees "Your Atlanta work trip". `lib/trips.mjs` does the wording (tests in `trips.test.mjs`).
+  - No in-app editor yet: a future trip is one more insert into `family.trips` (copy the 014 insert). Not logged in `family.changes`, no alerts.
+  - Numbered 014 because `013_run_nudges.sql` (run-day nudge, on `claude/project-thread-q6th2m`) is still waiting. Either can go live first.
+  - Tested Dec 4: 46 tests pass, build passes; 014 run twice on a throwaway local Postgres: one row after two runs; Bryson and Mom read it; a stranger sees nothing; Mom and a boy can't change or delete it; Dad can.
 
 ## Build order (what's left)
 

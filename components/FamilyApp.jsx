@@ -12,6 +12,7 @@ import { PointsCard, RewardInbox, PointsAdmin } from '@/components/Points.jsx';
 import { PackingCard, packingWaiting, packingLine } from '@/components/Packing.jsx';
 import { ChoreCard, ChoreInbox, JobsCard, choresWaiting, hasReminders, waitingCount } from '@/components/Chores.jsx';
 import { hasPlan } from '@/lib/half-plan.mjs';
+import { tripsToShow, tripWhen, legLines } from '@/lib/trips.mjs';
 import { LoyIcon, LoyBrand, BottomNav, SectionTitle, CustodyHero, PersonHeader, QuickTile, PointsOverview, Attention, CalendarView } from '@/components/LoyDesign.jsx';
 
 const KINDS = [
@@ -118,12 +119,12 @@ function SignIn() {
 }
 
 function useFamilyData(enabled) {
-  const [state, setState] = useState({ loading: true, error: '', members: [], pattern: null, overrides: new Map(), items: [], team: [], teamReady: false, changes: [], talkInbox: [], talkMine: null, deliveries: [], deliveriesReady: false, training: [], trainingReady: false, banks: [], rewards: [], requests: [], bonuses: [], pointsReady: false, packItems: [], packChecks: [], packingReady: false, chores: [], choreChecks: [], choresReady: false, jobs: [], jobsReady: false });
+  const [state, setState] = useState({ loading: true, error: '', members: [], pattern: null, overrides: new Map(), items: [], team: [], teamReady: false, changes: [], talkInbox: [], talkMine: null, deliveries: [], deliveriesReady: false, training: [], trainingReady: false, banks: [], rewards: [], requests: [], bonuses: [], pointsReady: false, packItems: [], packChecks: [], packingReady: false, chores: [], choreChecks: [], choresReady: false, jobs: [], jobsReady: false, trips: [] });
 
   const load = useCallback(async () => {
     if (!enabled) return;
     const since = addDays(todayISO(), -60);
-    const [m, p, o, i, t, c, ti, tm, dl, tr, pb, rw, rq, bo, pi, pc, ch, cc, jb] = await Promise.all([
+    const [m, p, o, i, t, c, ti, tm, dl, tr, pb, rw, rq, bo, pi, pc, ch, cc, jb, tp] = await Promise.all([
       supabase.from('members').select('*').order('sort'),
       supabase.from('custody_pattern').select('*').maybeSingle(),
       supabase.from('custody_overrides').select('*'),
@@ -161,6 +162,9 @@ function useFamilyData(enabled) {
       // Jobs from Dad: open ones, and ones OK'd in the last week. A boy gets
       // the ones he's on. Skipped until the slice 10 SQL is run.
       supabase.from('jobs').select('*').or(`ok_at.is.null,ok_at.gte.${addDays(todayISO(), -8)}`).order('created_at', { ascending: false }),
+      // "Dad's away" trips: everyone on the family list reads them. Skipped
+      // until the slice 12 SQL (014_trips.sql) is run.
+      supabase.from('trips').select('*').gte('ends_on', todayISO()).order('starts_on'),
     ]);
     const err = m.error || p.error || o.error || i.error;
     setState({
@@ -192,6 +196,7 @@ function useFamilyData(enabled) {
       choresReady: !ch.error && !cc.error,
       jobs: jb.error ? [] : jb.data || [],
       jobsReady: !jb.error,
+      trips: tp.error ? [] : tp.data || [],
     });
   }, [enabled]);
 
@@ -335,6 +340,7 @@ function FamilyTab({ me, isParent, isMom, seesAll, data, byId, today, onEdit, on
   const upcoming=entries.filter(i=>!i.done&&i.due_on!==today&&i.due_on<=end);
   return <>
     <CustodyHero data={data} today={today} name={isParent?'Dad':isMom?'Mom':me.name}/>
+    <TripCards trips={data.trips} byId={byId} me={me} today={today}/>
     <section className="card"><SectionTitle icon="calendar" title="Today's schedule"><button className="link small" onClick={()=>navigate('calendar')}>Calendar ›</button></SectionTitle><ItemList items={current} byId={byId} showWho={seesAll} today={today} onEdit={onEdit} reload={reload} empty="Nothing scheduled today."/>{isParent&&data.deliveriesReady&&data.deliveries.filter(d=>d.expected_on===today&&d.status!=='delivered').length>0&&<QuickTile icon="box" title="Deliveries expected today" detail={`${data.deliveries.filter(d=>d.expected_on===today&&d.status!=='delivered').length} on the way`} onClick={()=>navigate('today',me.id,'loy-deliveries')}/>}</section>
     <Attention data={data} today={today} isParent={isParent} seesAll={seesAll} packing={seesAll?packingWaiting(data,today):0} onPacking={()=>navigate('handoff','family')} chores={waitingCount(me,data)} onChores={()=>navigate('today','family','loy-chores')} onRewards={()=>navigate('rewards','family')} onChanges={()=>navigate('today','family','loy-inbox')}/>
     <div id="loy-inbox" className="loy-stack loy-anchor">{seesAll&&<ParentTalkCards asks={data.talkInbox} isMom={isMom} reload={reloadOnly}/>} {isParent&&<RewardInbox requests={data.requests} byId={byId} reload={reloadOnly}/>} {seesAll&&<ChangesCard changes={data.changes} reload={reloadOnly}/>}</div>
@@ -359,6 +365,7 @@ function PersonTab({person,me,isParent,data,today,onEdit,onNight,reload,reloadOn
   return <>
     <PersonHeader person={person} bank={data.pointsReady?bank:null}/>
     {!isDad&&<CustodyHero data={data} today={today} person/>}
+    {person.role==='kid'&&<TripCards trips={data.trips} byId={data.members.reduce((a,m)=>(a[m.id]=m,a),{})} me={me} today={today}/>}
     <section className="card"><SectionTitle icon="calendar" title="Today's schedule"><button className="link small" onClick={()=>navigate('calendar',person.id)}>Calendar ›</button></SectionTitle><ItemList items={scheduled} byId={{}} today={today} onEdit={onEdit} reload={reload} empty="Nothing scheduled today."/></section>
     <section className="card"><SectionTitle icon="check" title={isDad?'Your list':'Things to work on'}/><ItemList items={open.sort(byWhen)} byId={{}} today={today} onEdit={onEdit} reload={reload} empty="Nothing open. Tap + to add something."/>{done.length>0&&<button className="link small" onClick={()=>setShowDone(v=>!v)}>{showDone?'Hide done':`Show done (${done.length})`}</button>}{showDone&&<ItemList items={done} byId={{}} today={today} onEdit={onEdit} reload={reload}/>}</section>
     {person.id===me.id&&person.role==='kid'&&data.choresReady&&hasReminders(me,data)&&<AlertsCard kid/>}
@@ -381,6 +388,28 @@ function PersonTab({person,me,isParent,data,today,onEdit,onNight,reload,reloadOn
     </div>
     {isParent&&isDad&&person.id===me.id&&<><PointsAdmin kids={data.members.filter(m=>m.role==='kid')} banks={data.banks} rewards={data.rewards} ready={data.pointsReady} reload={reloadOnly} color={person.color}/><div id="loy-deliveries" className="loy-anchor"><DeliveriesCard rows={data.deliveries} ready={data.deliveriesReady} today={today} reload={reloadOnly}/></div></>}
   </>;
+}
+
+// "Dad's away": the trip's dates and flights, for the whole family. Shown
+// from two weeks before until the day the trip ends.
+function TripCards({ trips, byId, me, today }) {
+  const shown = tripsToShow(trips, today);
+  if (!shown.length) return null;
+  return shown.map((t) => {
+    const who = byId[t.member_id];
+    const name = who?.id === me.id ? 'Your' : who?.role === 'parent' ? "Dad's" : `${who?.name || 'A'}'s`;
+    return (
+      <section className="card loy-trip" key={t.id}>
+        <SectionTitle icon="plane" title={`${name} ${t.title}`}/>
+        <p className="loy-trip-when">{tripWhen(t, today)}</p>
+        {(t.legs || []).map((leg, i) => {
+          const [head, route] = legLines(leg);
+          return <div className="loy-trip-leg" key={i}><strong>{head}</strong><span>{route}</span></div>;
+        })}
+        {t.note && <p className="small muted">{t.note}</p>}
+      </section>
+    );
+  });
 }
 
 function TeamCard({ entries, today, showSetup }) {
