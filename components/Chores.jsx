@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { supabase } from '@/lib/supabase.mjs';
 import { addDays, fmt } from '@/lib/dates.mjs';
-import { PARTS, PART_LABEL, DAY_SETS, DAY_SHORT, MODES, CHORE_IDEAS, daysText, choresFor, choreState, nextChoreDay, canApprove, housesOf, turnOf, jobsFor, jobState, jobsWaiting } from '@/lib/chores.mjs';
+import { PARTS, PART_LABEL, DAY_SETS, DAY_SHORT, MODES, CHORE_IDEAS, daysText, choresFor, choreState, nextChoreDay, canApprove, housesOf, turnOf, jobsFor, jobState, jobsWaiting, alertsOn, dayOffRuns } from '@/lib/chores.mjs';
 
 // Chores (supabase/011_chores.sql). Each boy sees his chores for the day on
 // his tab and taps Done. Dad taps OK and the XP goes in. Dad sets the list.
@@ -72,7 +72,8 @@ export function ChoreCard({ person, me, data, today, reload }) {
     const grown = canApprove(me, c, d, pattern, overrides);
     const can = state !== 'taken' && ((isMe && state !== 'ok') || grown);
     const by = st.takenBy?.[c.id] && data.members.find((m) => m.id === st.takenBy[c.id])?.name;
-    return { c, d, state, can, by };
+    const alert = alertsOn(c, d, data.daysOff) && d === today;
+    return { c, d, state, can, by, alert };
   });
 
   return (
@@ -129,12 +130,12 @@ const SAY = { open: 'not done yet', done: 'done, waiting for OK', ok: 'OK\'d', t
 function ChoreRows({ rows, busy, onTap }) {
   return (
     <ul className="train-list">
-      {rows.map(({ c, d, state, can, by }) => (
+      {rows.map(({ c, d, state, can, by, alert }) => (
         <li key={c.id + d} className={state === 'taken' ? 'muted' : ''}>
           <button className={`pack-box ${state === 'ok' ? 'verified' : state === 'done' ? 'packed' : ''}`} disabled={!can || busy === c.id + d} onClick={() => onTap(c, d, state)} aria-label={`${c.name}, ${SAY[state]}`}>{MARK[state]}</button>
           <div className="train-body">
             <span className="title">{c.emoji} {c.name}</span>
-            <span className="meta">{[c.as_needed && 'If needed', c.note, c.mode === 'first' && state === 'open' && "Whoever's first gets it", c.remind_at && state === 'open' && `Alert at ${clock(c.remind_at)}`, state === 'done' && 'Waiting for OK', state === 'taken' && `Done by ${by || 'a brother'}`].filter(Boolean).join(' · ')}</span>
+            <span className="meta">{[c.as_needed && 'If needed', c.note, c.mode === 'first' && state === 'open' && "Whoever's first gets it", alert && state === 'open' && `Alert at ${clock(c.remind_at)}`, state === 'done' && 'Waiting for OK', state === 'taken' && `Done by ${by || 'a brother'}`].filter(Boolean).join(' · ')}</span>
           </div>
           <span className="small muted">{c.xp} XP</span>
         </li>
@@ -242,15 +243,15 @@ export function ChoreInbox({ me, data, today, reload }) {
       )}
       {data.jobsReady && <JobsInbox me={me} data={data} kids={kids} reload={reload} />}
       {error && <p className="error">{error}</p>}
-      {editing && <ChoreEditor kids={kids} chores={data.chores} today={today} onClose={() => setEditing(false)} reload={reload} />}
+      {editing && <ChoreEditor kids={kids} chores={data.chores} daysOff={data.daysOffReady ? data.daysOff : null} today={today} onClose={() => setEditing(false)} reload={reload} />}
     </section>
   );
 }
 
-const blank = (kids) => ({ id: null, emoji: '✅', name: '', note: '', xp: 5, days: [0, 1, 2, 3, 4, 5, 6], part: 'evening', member_ids: kids.map((k) => k.id), mode: 'each', as_needed: false, houses: ['dad'], remind_at: '' });
+const blank = (kids) => ({ id: null, emoji: '✅', name: '', note: '', xp: 5, days: [0, 1, 2, 3, 4, 5, 6], part: 'evening', member_ids: kids.map((k) => k.id), mode: 'each', as_needed: false, houses: ['dad'], remind_at: '', remind_school_days: false });
 
 // Dad's list of every chore: tap one to change it, or add a new one.
-function ChoreEditor({ kids, chores, today, onClose, reload }) {
+function ChoreEditor({ kids, chores, daysOff, today, onClose, reload }) {
   const [form, setForm] = useState(null);
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
@@ -293,9 +294,9 @@ function ChoreEditor({ kids, chores, today, onClose, reload }) {
             <ul className="train-list">
               {active.map((c) => (
                 <li key={c.id}>
-                  <button className="train-body link-row" onClick={() => setForm({ ...c, note: c.note || '', houses: housesOf(c), remind_at: (c.remind_at || '').slice(0, 5) })}>
+                  <button className="train-body link-row" onClick={() => setForm({ ...c, note: c.note || '', houses: housesOf(c), remind_at: (c.remind_at || '').slice(0, 5), remind_school_days: !!c.remind_school_days })}>
                     <span className="title">{c.emoji} {c.name}</span>
-                    <span className="meta">{daysText(c.days)} · {PART_LABEL[c.part]}{c.as_needed ? ' · if needed' : ''}{c.remind_at ? ` · alert ${clock(c.remind_at)}` : ''} · {c.xp} XP</span>
+                    <span className="meta">{daysText(c.days)} · {PART_LABEL[c.part]}{c.as_needed ? ' · if needed' : ''}{c.remind_at ? ` · alert ${clock(c.remind_at)}${c.remind_school_days ? ' on school days' : ''}` : ''} · {c.xp} XP</span>
                     <span className="meta">{who(c)}{housesOf(c).includes('mom') ? ' · both houses' : ''}</span>
                   </button>
                   <button className="link small danger" disabled={busy === c.id} onClick={() => remove(c)}>Remove</button>
@@ -312,6 +313,7 @@ function ChoreEditor({ kids, chores, today, onClose, reload }) {
             )}
             {error && <p className="error">{error}</p>}
             <p className="muted small">Chores show on the boys' days at your house. Removing a chore keeps the XP already earned.</p>
+            {daysOff && <DaysOff daysOff={daysOff} reload={reload} />}
           </>
         )}
       </div>
@@ -345,6 +347,7 @@ function ChoreForm({ form, setForm, kids, chores, onSaved }) {
       as_needed: form.as_needed,
       houses: form.houses.length ? form.houses : ['dad'],
       remind_at: form.remind_at || null,
+      remind_school_days: !!form.remind_at && form.remind_school_days,
     };
     const res = form.id
       ? await supabase.from('chores').update(row).eq('id', form.id)
@@ -392,6 +395,7 @@ function ChoreForm({ form, setForm, kids, chores, onSaved }) {
       <label className="check"><input type="checkbox" checked={form.as_needed} onChange={(e) => set('as_needed', e.target.checked)} /> Only if needed (doesn't count against them)</label>
       <label>Phone alert (optional)<input type="time" value={form.remind_at} onChange={(e) => set('remind_at', e.target.value)} /></label>
       {form.remind_at && <p className="small muted">At this time each day it's on his list, his phone gets an alert if it isn't done yet. He turns alerts on in the app on his phone. <button type="button" className="link small" onClick={() => set('remind_at', '')}>No alert</button></p>}
+      {form.remind_at && <label className="check"><input type="checkbox" checked={!!form.remind_school_days} onChange={(e) => set('remind_school_days', e.target.checked)} /> Alert on school days only (Mon to Fri, not on days off)</label>}
       <label className="check"><input type="checkbox" checked={form.houses.includes('mom')} onChange={(e) => set('houses', e.target.checked ? ['dad', 'mom'] : ['dad'])} /> Mom's house too (Mom OKs it on her days)</label>
       {error && <p className="error">{error}</p>}
       <button className="primary" disabled={busy || !form.name.trim()}>{busy ? 'Saving…' : form.id ? 'Save' : 'Add chore'}</button>
@@ -566,5 +570,68 @@ function JobForm({ kids, onClose, onSaved }) {
         </form>
       </div>
     </div>
+  );
+}
+
+// School days off (supabase/013_school_day_alerts.sql). Alerts set to
+// "school days only" skip these days and weekends.
+function DaysOff({ daysOff, reload }) {
+  const [form, setForm] = useState({ from: '', to: '', note: '' });
+  const [busy, setBusy] = useState('');
+  const [error, setError] = useState('');
+  const runs = dayOffRuns(daysOff);
+  const span = (r) => (r.from === r.to ? fmt(r.from) : `${fmt(r.from)} to ${fmt(r.to)}`);
+
+  async function add(e) {
+    e.preventDefault();
+    const to = form.to || form.from;
+    if (!form.from || to < form.from) return setError('Pick the first day, and a last day on or after it.');
+    const rows = [];
+    for (let d = form.from; d <= to && rows.length < 60; d = addDays(d, 1)) rows.push({ day: d, note: form.note.trim() || null });
+    setBusy('add');
+    setError('');
+    const res = await supabase.from('no_school_days').upsert(rows, { onConflict: 'day', ignoreDuplicates: true });
+    setBusy('');
+    if (res.error) return setError(res.error.message);
+    setForm({ from: '', to: '', note: '' });
+    reload();
+  }
+
+  async function remove(r) {
+    setBusy(r.from);
+    setError('');
+    const res = await supabase.from('no_school_days').delete().gte('day', r.from).lte('day', r.to);
+    setBusy('');
+    if (res.error) return setError(res.error.message);
+    reload();
+  }
+
+  return (
+    <>
+      <p className="eyebrow">School days off</p>
+      <p className="muted small">Alerts set to school days only skip weekends and these days.</p>
+      {runs.length > 0 && (
+        <ul className="train-list">
+          {runs.map((r) => (
+            <li key={r.from}>
+              <div className="train-body">
+                <span className="title">{r.note || 'No school'}</span>
+                <span className="meta">{span(r)}</span>
+              </div>
+              <button className="link small danger" disabled={!!busy} onClick={() => remove(r)}>Remove</button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <form className="form" onSubmit={add}>
+        <div className="pack-add">
+          <label>First day<input type="date" value={form.from} onChange={(e) => setForm((f) => ({ ...f, from: e.target.value }))} /></label>
+          <label>Last day<input type="date" value={form.to} onChange={(e) => setForm((f) => ({ ...f, to: e.target.value }))} /></label>
+        </div>
+        <label>What it is (optional)<input value={form.note} onChange={(e) => setForm((f) => ({ ...f, note: e.target.value }))} maxLength={60} placeholder="Spring break" /></label>
+        {error && <p className="error">{error}</p>}
+        <button className="primary" disabled={busy === 'add' || !form.from}>{busy === 'add' ? 'Saving…' : 'Add days off'}</button>
+      </form>
+    </>
   );
 }

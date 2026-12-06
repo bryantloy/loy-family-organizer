@@ -118,12 +118,12 @@ function SignIn() {
 }
 
 function useFamilyData(enabled) {
-  const [state, setState] = useState({ loading: true, error: '', members: [], pattern: null, overrides: new Map(), items: [], team: [], teamReady: false, changes: [], talkInbox: [], talkMine: null, deliveries: [], deliveriesReady: false, training: [], trainingReady: false, banks: [], rewards: [], requests: [], bonuses: [], pointsReady: false, packItems: [], packChecks: [], packingReady: false, chores: [], choreChecks: [], choresReady: false, jobs: [], jobsReady: false });
+  const [state, setState] = useState({ loading: true, error: '', members: [], pattern: null, overrides: new Map(), items: [], team: [], teamReady: false, changes: [], talkInbox: [], talkMine: null, deliveries: [], deliveriesReady: false, training: [], trainingReady: false, banks: [], rewards: [], requests: [], bonuses: [], pointsReady: false, packItems: [], packChecks: [], packingReady: false, chores: [], choreChecks: [], choresReady: false, jobs: [], jobsReady: false, daysOff: [], daysOffReady: false });
 
   const load = useCallback(async () => {
     if (!enabled) return;
     const since = addDays(todayISO(), -60);
-    const [m, p, o, i, t, c, ti, tm, dl, tr, pb, rw, rq, bo, pi, pc, ch, cc, jb] = await Promise.all([
+    const [m, p, o, i, t, c, ti, tm, dl, tr, pb, rw, rq, bo, pi, pc, ch, cc, jb, ns] = await Promise.all([
       supabase.from('members').select('*').order('sort'),
       supabase.from('custody_pattern').select('*').maybeSingle(),
       supabase.from('custody_overrides').select('*'),
@@ -161,6 +161,9 @@ function useFamilyData(enabled) {
       // Jobs from Dad: open ones, and ones OK'd in the last week. A boy gets
       // the ones he's on. Skipped until the slice 10 SQL is run.
       supabase.from('jobs').select('*').or(`ok_at.is.null,ok_at.gte.${addDays(todayISO(), -8)}`).order('created_at', { ascending: false }),
+      // School days off, for school-days-only chore alerts. Skipped until the
+      // slice 11 SQL is run.
+      supabase.from('no_school_days').select('day, note').gte('day', addDays(todayISO(), -1)).order('day'),
     ]);
     const err = m.error || p.error || o.error || i.error;
     setState({
@@ -192,6 +195,8 @@ function useFamilyData(enabled) {
       choresReady: !ch.error && !cc.error,
       jobs: jb.error ? [] : jb.data || [],
       jobsReady: !jb.error,
+      daysOff: ns.error ? [] : ns.data || [],
+      daysOffReady: !ns.error,
     });
   }, [enabled]);
 
