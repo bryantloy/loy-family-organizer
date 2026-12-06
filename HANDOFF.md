@@ -121,7 +121,8 @@ A private phone app for Bryant, Bryson (14), Bennett (13), Brooks (7) and the bo
   - 014 seeds Dad's Atlanta work trip (DARM kickoff): away Sun Dec 6 to Thu Dec 10, 2026. Out Delta 3067, Pensacola 8:00 AM CT to Atlanta 10:18 AM ET. Home Delta 3103, Atlanta 8:10 AM ET to Pensacola 8:29 AM CT. Checked Dec 4 against the flight confirmation PDF in his Gmail.
   - On screen: a teal "Dad's Atlanta work trip" card under the house card on the Family tab (everyone) and on each boy's tab (where the boys land), from two weeks before the trip until its last day. It reads "Away Sun, Dec 6 to Thu, Dec 10 (in 2 days)", then "Away now, back Thu, Dec 10", then "Flying home today". Each flight is one row. Dad sees "Your Atlanta work trip". `lib/trips.mjs` does the wording (tests in `trips.test.mjs`).
   - No in-app editor yet: a future trip is one more insert into `family.trips` (copy the 014 insert). Not logged in `family.changes`, no alerts.
-  - Numbered 014 because `013_run_nudges.sql` (run-day nudge, on `claude/project-thread-q6th2m`) is still waiting. Either can go live first.
+  - Numbered 014 because `013_run_nudges.sql` (run-day nudge) came first; that one is live now, and this branch has the live code merged in (Dec 6).
+  - Dec 6: Bryant didn't see the card. Checked: `family.trips` doesn't exist on the live database, so 014 hasn't been run, and the code isn't live either. Both flights (and the hotel, dinner, kickoff and panel) were already on his Google Calendar, so no events were added.
   - Tested Dec 4: 46 tests pass, build passes; 014 run twice on a throwaway local Postgres: one row after two runs; Bryson and Mom read it; a stranger sees nothing; Mom and a boy can't change or delete it; Dad can.
 
 ## Build order (what's left)
