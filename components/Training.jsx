@@ -292,6 +292,7 @@ export function HalfPlanCard({ person, rows, ready, today, reload }) {
         })}
       </ul>
       <p className="muted small">Tuesdays and Thursdays are soccer, so no runs those days. A run you log counts toward this week's plan.</p>
+      {left > 0 && <p className="muted small">📲 On run days you get a reminder at 3:45 PM (9 AM on weekends) once alerts are on. Log the run and it won't bug you.</p>}
       <button className="link small" onClick={() => setRules((v) => !v)}>{rules ? 'Hide plan rules' : 'How this plan works'}</button>
       {rules && <ul className="steps small">{HALF_PLAN.rules.map((r) => <li key={r}>{r}</li>)}</ul>}
       {open && (
