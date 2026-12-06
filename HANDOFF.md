@@ -1,6 +1,6 @@
 # Loy Family Organizer: handoff
 
-Last updated: Sun Dec 6, 2026, 9:20 AM CT. Kept current as work lands, so a new chat can pick up from here.
+Last updated: Sun Dec 6, 2026, 9:05 AM CT. Kept current as work lands, so a new chat can pick up from here.
 
 ## What it is
 
@@ -123,7 +123,7 @@ A private phone app for Bryant, Bryson (14), Bennett (13), Brooks (7) and the bo
   - No in-app editor yet: a future trip is one more insert into `family.trips` (copy the 014 insert). Not logged in `family.changes`, no alerts.
   - Numbered 014 because `013_run_nudges.sql` (run-day nudge) came first; that one is live now, and this branch has the live code merged in (Dec 6).
   - Dec 6: Bryant didn't see the card. Checked: `family.trips` doesn't exist on the live database, so 014 hasn't been run, and the code isn't live either. Both flights (and the hotel, dinner, kickoff and panel) were already on his Google Calendar, so no events were added.
-  - **Trip on the calendar (preview Dec 6, not live yet; no SQL):** Bryant asked (Dec 6): "We have it on the home screen but it's not feeding me over here can it show here too so I can see upcoming by day easily?" Each trip now also makes read-only "Travel" rows (teal dot): on flight days one row per flight, "Flight to Atlanta" at its Central time (8:00 AM; the home flight shows 7:10 AM, its detail says 8:10 AM ET), and "Atlanta work trip" on the days between. They show in Calendar (Month dots, Week, Agenda, the person filter), on Today's schedule (Family tab and Dad's tab) and in Upcoming activities on the handoff screen. Day colors still mean the boys' overnight house. `tripEntries()` and `centralTime()` in `lib/trips.mjs`; the calendar only gets trips that haven't ended (same query as the card).
+  - **Trip on the calendar (live Dec 6, about 9:05 AM CT, on Bryant's "Yes"; no SQL):** Bryant asked (Dec 6): "We have it on the home screen but it's not feeding me over here can it show here too so I can see upcoming by day easily?" Each trip now also makes read-only "Travel" rows (teal dot): on flight days one row per flight, "Flight to Atlanta" at its Central time (8:00 AM; the home flight shows 7:10 AM, its detail says 8:10 AM ET), and "Atlanta work trip" on the days between. They show in Calendar (Month dots, Week, Agenda, the person filter), on Today's schedule (Family tab and Dad's tab) and in Upcoming activities on the handoff screen. Day colors still mean the boys' overnight house. `tripEntries()` and `centralTime()` in `lib/trips.mjs`; the calendar only gets trips that haven't ended (same query as the card).
   - Tested Dec 4: 46 tests pass, build passes; 014 run twice on a throwaway local Postgres: one row after two runs; Bryson and Mom read it; a stranger sees nothing; Mom and a boy can't change or delete it; Dad can.
 
 ## Build order (what's left)
