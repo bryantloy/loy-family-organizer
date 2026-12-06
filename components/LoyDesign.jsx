@@ -48,7 +48,7 @@ export function CalendarView({data,people,today,canEdit,onNight,onEdit,renderIte
  const dates=Array.from({length:count},(_,i)=>addDays(start,i));
  const visiblePeople=people.filter(p=>p.role==='kid'||p.role==='parent');
  const byId=Object.fromEntries(visiblePeople.map(p=>[p.id,p]));
- const entries=[...data.items,...data.team].filter(e=>filter==='all'||(e.team?e.member_ids.includes(filter):e.member_id===filter)).sort(byWhen);
+ const entries=[...data.items,...data.team,...(data.tripDays||[])].filter(e=>filter==='all'||(e.team?e.member_ids.includes(filter):e.member_id===filter)).sort(byWhen);
  const inDay=d=>entries.filter(e=>e.due_on===d);
  const dots=d=>[...new Set(inDay(d).flatMap(e=>e.team?e.member_ids:[e.member_id]))].map(id=>byId[id]).filter(Boolean);
  function move(dir){if(mode==='month'){const [y,m]=selected.split('-').map(Number);setSelected(new Date(Date.UTC(y,m-1+dir,1)).toISOString().slice(0,10));}else setSelected(d=>addDays(d,dir*7));}

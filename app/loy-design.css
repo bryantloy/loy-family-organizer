@@ -9,3 +9,4 @@ html,body{background:#07111f;color:var(--text)}body{font-family:system-ui,-apple
 /* Logo cut from the approved mockup header: a wide scenic banner. */
 .loy-brand img{width:100%;max-width:560px;max-height:none;height:auto;border-radius:10px}
 .loy-trip{border-color:#377c73;background:linear-gradient(145deg,#103635,#0e1b2b 78%)}.loy-trip .loy-section-icon{color:#5eead4;background:#164a47}.loy-trip-when{font-weight:700;color:#99f6e4}.loy-trip-leg{display:grid;gap:3px;padding:9px 11px;background:#102236;border:1px solid #243b55;border-radius:10px;min-width:0}.loy-trip-leg strong{font-size:.92rem}.loy-trip-leg span{font-size:.86rem;color:#c6d4e5;overflow-wrap:anywhere}
+.team-dot.k-trip{background:#143e3d;border-color:#2dd4bf}.item.team:has(.k-trip){border-left-color:#2dd4bf}

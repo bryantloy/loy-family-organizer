@@ -12,7 +12,7 @@ import { PointsCard, RewardInbox, PointsAdmin } from '@/components/Points.jsx';
 import { PackingCard, packingWaiting, packingLine } from '@/components/Packing.jsx';
 import { ChoreCard, ChoreInbox, JobsCard, choresWaiting, hasReminders, waitingCount } from '@/components/Chores.jsx';
 import { hasPlan } from '@/lib/half-plan.mjs';
-import { tripsToShow, tripWhen, legLines } from '@/lib/trips.mjs';
+import { tripsToShow, tripWhen, legLines, tripEntries } from '@/lib/trips.mjs';
 import { LoyIcon, LoyBrand, BottomNav, SectionTitle, CustodyHero, PersonHeader, QuickTile, PointsOverview, Attention, CalendarView } from '@/components/LoyDesign.jsx';
 
 const KINDS = [
@@ -27,7 +27,7 @@ const KINDS = [
   ['appointment', 'Appointment'],
   ['todo', 'To-do'],
 ];
-const KIND_LABEL = Object.fromEntries(KINDS);
+const KIND_LABEL = { ...Object.fromEntries(KINDS), trip: 'Travel' };
 
 export default function FamilyApp() {
   const [session, setSession] = useState(undefined);
@@ -119,7 +119,7 @@ function SignIn() {
 }
 
 function useFamilyData(enabled) {
-  const [state, setState] = useState({ loading: true, error: '', members: [], pattern: null, overrides: new Map(), items: [], team: [], teamReady: false, changes: [], talkInbox: [], talkMine: null, deliveries: [], deliveriesReady: false, training: [], trainingReady: false, banks: [], rewards: [], requests: [], bonuses: [], pointsReady: false, packItems: [], packChecks: [], packingReady: false, chores: [], choreChecks: [], choresReady: false, jobs: [], jobsReady: false, trips: [] });
+  const [state, setState] = useState({ loading: true, error: '', members: [], pattern: null, overrides: new Map(), items: [], team: [], teamReady: false, changes: [], talkInbox: [], talkMine: null, deliveries: [], deliveriesReady: false, training: [], trainingReady: false, banks: [], rewards: [], requests: [], bonuses: [], pointsReady: false, packItems: [], packChecks: [], packingReady: false, chores: [], choreChecks: [], choresReady: false, jobs: [], jobsReady: false, trips: [], tripDays: [] });
 
   const load = useCallback(async () => {
     if (!enabled) return;
@@ -197,6 +197,7 @@ function useFamilyData(enabled) {
       jobs: jb.error ? [] : jb.data || [],
       jobsReady: !jb.error,
       trips: tp.error ? [] : tp.data || [],
+      tripDays: tp.error ? [] : tripEntries(tp.data),
     });
   }, [enabled]);
 
@@ -263,7 +264,7 @@ function Home({ session }) {
         <NightStrip data={data} today={today} isParent={seesAll} onNight={setNightEdit}/>
         <WeeksCard data={data} today={today} title={stayLabel(me)}/>
         {data.packingReady?visiblePeople.filter(p=>p.role==='kid'&&(!personal||personal.role==='parent'||personal.id===p.id)).map(p=><PackingCard key={p.id} person={p} me={me} data={data} today={today} reload={reload}/>):<section className="card loy-notice"><SectionTitle icon="bag" title="Packing lists"/><p className="muted small">Packing lists show here once they're set up.</p></section>}
-        <section className="card"><SectionTitle icon="calendar" title="Upcoming activities"/>{itemList([...data.items.filter(i=>!i.done),...data.team].filter(i=>i.due_on>=today&&i.due_on<=addDays(today,14)&&(!personal||(i.team?i.member_ids.includes(personal.id):i.member_id===personal.id))).sort(byWhen),byId)}</section>
+        <section className="card"><SectionTitle icon="calendar" title="Upcoming activities"/>{itemList([...data.items.filter(i=>!i.done),...data.team,...data.tripDays].filter(i=>i.due_on>=today&&i.due_on<=addDays(today,14)&&(!personal||(i.team?i.member_ids.includes(personal.id):i.member_id===personal.id))).sort(byWhen),byId)}</section>
       </>}
       {screen==='rewards'&&<>
         <section className="loy-page-title"><LoyIcon name="rewards" size={32}/><div><h1>Rewards &amp; XP</h1><p>Earn XP · choose experiences</p></div></section>
@@ -335,7 +336,7 @@ function NightStrip({ data, today, isParent, onNight }) {
 
 function FamilyTab({ me, isParent, isMom, seesAll, data, byId, today, onEdit, onNight, reload, reloadOnly, navigate }) {
   const end=addDays(today,7);
-  const entries=[...data.items,...data.team].sort(byWhen);
+  const entries=[...data.items,...data.team,...data.tripDays].sort(byWhen);
   const current=entries.filter(i=>i.due_on===today);
   const upcoming=entries.filter(i=>!i.done&&i.due_on!==today&&i.due_on<=end);
   return <>
@@ -360,7 +361,8 @@ function PersonTab({person,me,isParent,data,today,onEdit,onNight,reload,reloadOn
   const done=mine.filter(i=>i.done).reverse();
   const isDad=person.role==='parent';
   const team=data.team.filter(e=>e.member_ids.includes(person.id));
-  const scheduled=[...mine,...team].filter(i=>i.due_on===today).sort(byWhen);
+  const away=data.tripDays.filter(e=>e.member_ids.includes(person.id));
+  const scheduled=[...mine,...team,...away].filter(i=>i.due_on===today).sort(byWhen);
   const bank=data.banks.find(b=>b.member_id===person.id);
   return <>
     <PersonHeader person={person} bank={data.pointsReady?bank:null}/>
