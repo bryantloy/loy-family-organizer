@@ -8,6 +8,8 @@
 // Since slice 10 (012_chores_v2.sql) it also tells the boys about a new job
 // from Dad. The app calls it right after Dad gives a job, and the 5-minute
 // check catches any it missed. claim_job_alerts marks each job alerted.
+// Since slice 11 (013_run_nudges.sql) it also sends Bennett's run-day nudge
+// for his half marathon plan, skipped if he already logged that run.
 import { createClient } from 'npm:@supabase/supabase-js@2.49.4';
 import webpush from 'npm:web-push@3.6.7';
 
@@ -34,6 +36,8 @@ Deno.serve(async (req) => {
   if (error) return json({ error: error.message }, 500);
   // Before slice 10 is run there's no claim_job_alerts; that's fine.
   const { data: jobs } = await db.rpc('claim_job_alerts');
+  // Before slice 11 is run there's no claim_run_nudges; that's fine too.
+  const { data: runs } = await db.rpc('claim_run_nudges');
 
   const notes: { kid: string; body: string; tag: string }[] = [];
   for (const r of due || []) {
@@ -48,6 +52,10 @@ Deno.serve(async (req) => {
         tag: `job-${kid}-${j.job_name}`.slice(0, 60),
       });
     }
+  }
+
+  for (const r of runs || []) {
+    notes.push({ kid: r.kid_id, body: r.body, tag: `run-${r.kid_id}` });
   }
 
   let sent = 0;

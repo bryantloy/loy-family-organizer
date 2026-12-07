@@ -573,7 +573,7 @@ function JobForm({ kids, onClose, onSaved }) {
   );
 }
 
-// School days off (supabase/013_school_day_alerts.sql). Alerts set to
+// School days off (supabase/015_school_day_alerts.sql). Alerts set to
 // "school days only" skip these days and weekends.
 function DaysOff({ daysOff, reload }) {
   const [form, setForm] = useState({ from: '', to: '', note: '' });

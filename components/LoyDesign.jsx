@@ -20,6 +20,7 @@ const paths = {
   sport: <><circle cx="12" cy="12" r="9"/><path d="m12 7 4 3-1 5H9l-1-5Zm0 0V3m4 7 5-2m-6 7 3 4m-9-4-3 4M8 10 3 8"/></>,
   person: <><circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></>,
   arrow: <path d="m9 5 7 7-7 7"/>,
+  plane: <path d="M10.5 4.5c0-1 .7-2 1.5-2s1.5 1 1.5 2v5l8 4.5v2l-8-2.5v4.5l2.5 2v1.5L12 20.5l-4 1v-1.5l2.5-2V14l-8 2.5v-2l8-4.5Z"/>,
 };
 export function LoyIcon({name,size=22}) { return <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{paths[name] || paths.calendar}</svg>; }
 export function LoyBrand() { return <div className="loy-brand"><img src="/loy-coastal.png" alt="Loy Family Organizer" width="897" height="114"/></div>; }
@@ -47,7 +48,7 @@ export function CalendarView({data,people,today,canEdit,onNight,onEdit,renderIte
  const dates=Array.from({length:count},(_,i)=>addDays(start,i));
  const visiblePeople=people.filter(p=>p.role==='kid'||p.role==='parent');
  const byId=Object.fromEntries(visiblePeople.map(p=>[p.id,p]));
- const entries=[...data.items,...data.team].filter(e=>filter==='all'||(e.team?e.member_ids.includes(filter):e.member_id===filter)).sort(byWhen);
+ const entries=[...data.items,...data.team,...(data.tripDays||[])].filter(e=>filter==='all'||(e.team?e.member_ids.includes(filter):e.member_id===filter)).sort(byWhen);
  const inDay=d=>entries.filter(e=>e.due_on===d);
  const dots=d=>[...new Set(inDay(d).flatMap(e=>e.team?e.member_ids:[e.member_id]))].map(id=>byId[id]).filter(Boolean);
  function move(dir){if(mode==='month'){const [y,m]=selected.split('-').map(Number);setSelected(new Date(Date.UTC(y,m-1+dir,1)).toISOString().slice(0,10));}else setSelected(d=>addDays(d,dir*7));}
