@@ -76,6 +76,12 @@ A private phone app for Bryant, Bryson (14), Bennett (13), Brooks (7) and the bo
   - `family-reminders` Edge Function now also claims and sends run nudges (tag `run-<id>`). It must be redeployed (JWT verification off) when this goes live; before 013 is run, the new call just returns nothing.
   - App: Bennett sees "Turn on alerts" on his tab and under More even without reminder chores; the plan card says when the reminders come. Bennett had no phone saved for alerts as of Dec 3, so nothing reaches him until he taps "Turn on alerts" (on iPhone, from the Home Screen app).
   - Dry-run on the live database Dec 3 inside a rolled-back transaction: today's row was due, claimed once, not again.
+- **10K switch (built Dec 16 on `claude/project-thread-q6th2m`; NOT live: preview only, waits for Bryant's yes and for him to run `supabase/016_ten_k_plan.sql`):**
+  - Why: on Dec 15 Jessalyn forwarded the race's Athlete Services reply saying Bennett's entry moved from the half to the 10K with a 45-minute estimate (the race says a distance change can't be changed again). 10K is Sun Jan 17, 2027, 7:00 AM, starting on Mill Ave north of Curry Road in Tempe (race schedule page, read Dec 16).
+  - Weeks 1-2 unchanged (already run). Weeks 3-7: long runs 5, 6, 6.5 (Jan 2-3), 5, then race week; Dec 30 and Jan 6 become "race-pace" runs (new `pace` type in `RUN_HELP`, about 7:15 a mile). Mon/Wed/Fri + weekend kept. Weekly miles 13 to 15.5.
+  - Card says "10K plan" with the goal; Dad's summary says "10K plan"; race log fills 6.2 mi. File names (`half-plan.mjs`, `HALF_PLAN`) kept to avoid churn.
+  - `016_ten_k_plan.sql` rewrites run nudges from today on (sent ones keep their mark); a test checks it matches the plan. No function or cron change.
+  - Bennett logged his first run Dec 12 (6 mi, 51 min, easy) and now has a phone saved for alerts; 6 nudges had been sent by Dec 16.
 - **Points and rewards (pushed live Nov 28, 9:30 PM CT, commit 95385a9; Bryant confirmed it shows):**
   - Points are worked out by the database (`family.my_points()`), never typed in: up to 2 drills a day x 20, 1 run a day x 30, plus Dad's bonuses (`family.point_bonuses`, and a minus number takes points back).
   - Rewards (`family.rewards`) and their starting prices: pick dinner 80, pick movie night 120, pick the Saturday activity 200. Dad can change prices in the app.

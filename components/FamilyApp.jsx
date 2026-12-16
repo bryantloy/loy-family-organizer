@@ -381,7 +381,7 @@ function PersonTab({person,me,isParent,data,today,onEdit,onNight,reload,reloadOn
     <div className="loy-tile-grid">
       <QuickTile icon="bag" title="Handoff" detail={(!isDad&&packingLine(person,data,today))||`${stayLabel(me)} and upcoming activities`} onClick={()=>navigate('handoff',person.id)}/>
       <QuickTile icon="rewards" title="Rewards" detail={bank?`${bank.available} XP available`:'XP and rewards'} accent onClick={()=>navigate('rewards',person.id)}/>
-      <QuickTile icon="training" title="Training" detail={hasPlan(person.slug)?'Half marathon plan, runs and how-tos':'Runs, skills and how-tos'} onClick={()=>navigate('today',person.id,'loy-training')}/>
+      <QuickTile icon="training" title="Training" detail={hasPlan(person.slug)?'10K plan, runs and how-tos':'Runs, skills and how-tos'} onClick={()=>navigate('today',person.id,'loy-training')}/>
       {person.id===me.id&&me.role==='kid'?<QuickTile icon="talk" title="Want to talk?" detail="Privately ask Dad, Mom or both" accent onClick={()=>navigate('today',person.id,'loy-talk')}/>:isDad?<QuickTile icon="box" title="Deliveries" detail="Private package tracker" onClick={()=>navigate('today',person.id,'loy-deliveries')}/>:<QuickTile icon="calendar" title="Upcoming events" detail="School and sports" onClick={()=>navigate('calendar',person.id)}/>}
     </div>
     {person.id===me.id&&me.role==='kid'&&<div id="loy-talk" className="loy-anchor"><KidTalkCard me={me} ask={data.talkMine} reload={reloadOnly}/></div>}

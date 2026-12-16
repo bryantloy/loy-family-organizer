@@ -236,15 +236,15 @@ function Explain({ help }) {
   );
 }
 
-// Dad's summary: "half plan 2 of 4 runs" for a boy with a race plan.
+// Dad's summary: "10K plan 2 of 4 runs" for a boy with a race plan.
 function planLine(kid, rows, today) {
   if (!hasPlan(kid.slug) || daysToRace(today) < 0) return '';
   const week = HALF_PLAN.weeks[weekIndex(today)];
-  if (today < HALF_PLAN.weeks[0].start) return ' · half plan starts Mon';
-  return ` · half plan ${matchRuns(week, rows, kid.id).size} of ${week.runs.length} runs`;
+  if (today < HALF_PLAN.weeks[0].start) return ` · ${HALF_PLAN.race.short} plan starts Mon`;
+  return ` · ${HALF_PLAN.race.short} plan ${matchRuns(week, rows, kid.id).size} of ${week.runs.length} runs`;
 }
 
-// Bennett's half marathon plan, on his tab (he, Dad and Mom see it).
+// Bennett's race plan, on his tab (he, Dad and Mom see it).
 export function HalfPlanCard({ person, rows, ready, today, reload }) {
   const [i, setI] = useState(() => weekIndex(today));
   const [open, setOpen] = useState(null); // planned run tapped
@@ -260,10 +260,10 @@ export function HalfPlanCard({ person, rows, ready, today, reload }) {
   return (
     <section className="card training half-plan" style={{ '--c': person.color }}>
       <div className="row-between">
-        <h2>🏅 Half marathon plan</h2>
+        <h2>🏅 {race.short} plan</h2>
         <span className="muted small">{left > 0 ? `${left} ${left === 1 ? 'day' : 'days'} to go` : left === 0 ? 'Race day!' : 'Done!'}</span>
       </div>
-      <p className="muted small">{race.name} · {fmt(race.date)} · {race.start}</p>
+      <p className="muted small">{race.name} · {fmt(race.date)} · {race.start}{race.goal ? ` · Goal: ${race.goal}` : ''}</p>
       <div className="week-nav">
         <button className="link" disabled={i === 0} onClick={() => setI(i - 1)} aria-label="Earlier week">‹</button>
         <div className="week-nav-mid">
@@ -300,10 +300,10 @@ export function HalfPlanCard({ person, rows, ready, today, reload }) {
           <p className="muted small">{dayName(week, open)}, week of {fmt(week.start, { month: 'short', day: 'numeric' })}{open.note ? ` · ${open.note}` : ''}</p>
           <Explain help={RUN_HELP[open.type]} />
           {open.type !== 'race' && (
-            <button className="primary" onClick={() => { setLogging({ miles: String(open.miles), effort: open.type === 'steady' ? 'moderate' : 'easy', title: 'Log this run' }); setOpen(null); }}>🏃 Log this run</button>
+            <button className="primary" onClick={() => { setLogging({ miles: String(open.miles), effort: open.type === 'steady' || open.type === 'pace' ? 'moderate' : 'easy', title: 'Log this run' }); setOpen(null); }}>🏃 Log this run</button>
           )}
           {open.type === 'race' && (
-            <button className="primary" onClick={() => { setLogging({ miles: '13.1', effort: 'hard', title: 'Log your race' }); setOpen(null); }}>🏅 Log your race</button>
+            <button className="primary" onClick={() => { setLogging({ miles: String(race.miles), effort: 'hard', title: 'Log your race' }); setOpen(null); }}>🏅 Log your race</button>
           )}
         </Sheet>
       )}
